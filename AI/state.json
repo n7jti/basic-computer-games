@@ -14,10 +14,11 @@
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 30
+    "last_verified_test_count": 33
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
+    "restart": "Reloads source with fresh execution state and preserves breakpoints.",
     "targets": [
       "scalar variables",
       "array elements",
