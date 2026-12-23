@@ -31,6 +31,85 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(runtime.get("A"), 10)
 
+    def test_load_resets_execution_state_and_keeps_configuration(self):
+        output = []
+        input_func = lambda _: "answer"
+        runtime = BasicRuntime(output=output.append, input_func=input_func)
+        runtime.breakpoints.add(90)
+        runtime.load(
+            "10 DATA 1:READ A:DIM B(2):B(1)=3:DEF FNA(X)=X+1\n"
+            "20 FOR I=1 TO 2:GOSUB 40\n"
+            "30 END\n"
+            "40 STOP"
+        )
+        runtime.run()
+        self.assertEqual(runtime.data_pos, 1)
+        self.assertTrue(runtime.for_stack)
+        self.assertTrue(runtime.return_stack)
+        runtime.last_random = 0.9
+        runtime.skip_line = True
+        runtime.resume_index = 1
+        runtime.returning = True
+        runtime.paused = True
+        runtime.pause_reason = "old"
+        rng = runtime.rng
+
+        runtime.load("10 DATA 2:READ A:END")
+        self.assertEqual(runtime.vars, {})
+        self.assertEqual(runtime.arrays, {})
+        self.assertEqual(runtime.array_dims, {})
+        self.assertEqual(runtime.functions, {})
+        self.assertEqual(runtime.return_stack, [])
+        self.assertEqual(runtime.for_stack, [])
+        self.assertEqual(runtime.data_pos, 0)
+        self.assertEqual(runtime.last_random, 0.5)
+        self.assertEqual((runtime.pc, runtime.current_index), (0, 0))
+        self.assertFalse(runtime.stopped or runtime.skip_line or runtime.returning or runtime.paused)
+        self.assertIsNone(runtime.resume_index)
+        self.assertEqual(runtime.pause_reason, "")
+        self.assertEqual(runtime.breakpoints, {90})
+        self.assertIs(runtime.rng, rng)
+        self.assertEqual(runtime.output, output.append)
+        self.assertIs(runtime.input, input_func)
+        runtime.run()
+        self.assertEqual(runtime.get("A"), 2)
+
+    def test_repl_run_reloads_fresh_execution_state(self):
+        result = subprocess.run(
+            [sys.executable, "interpreter/basic.py"],
+            input="10 DATA 1:READ A:B=B+1:PRINT A;B:END\nRUN\nRUN\nEXIT\n",
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.count(" 1  1 \n"), 2)
+        self.assertEqual(result.stderr, "")
+
+    def test_debug_restart_resets_state_and_preserves_breakpoints(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".bas", delete=False,
+                                         encoding="utf-8") as handle:
+            handle.write(
+                "10 DATA 1:READ A:DIM B(2):B(1)=3\n"
+                "20 FOR I=1 TO 2:GOSUB 40\n"
+                "30 END\n"
+                "40 STOP\n"
+            )
+            path = handle.name
+        commands = iter(["BREAK 40", "CONTINUE", "SET DATA(1) = 9", "RESTART",
+                         "VARS", "ARRAYS", "DATA", "WHERE", "BREAK",
+                         "CONTINUE", "CONTINUE", "QUIT"])
+        output = []
+        try:
+            debug_cli(path, input_func=lambda _: next(commands), output=output.append)
+        finally:
+            os.unlink(path)
+        text = "\n".join(output)
+        self.assertIn("(no scalar variables)", text)
+        self.assertIn("(no arrays)", text)
+        self.assertIn("READ pointer: 0\nDATA: 1", text)
+        self.assertIn("GOSUB stack: []\nFOR stack: []", text)
+        self.assertIn("Breakpoints: [40]", text)
+        self.assertEqual(text.count("breakpoint at 40"), 2)
+
     def test_false_if_skips_remainder_of_line(self):
         runtime = BasicRuntime()
         runtime.load("10 A=0:IF 0 THEN A=1:A=2\n20 END")
