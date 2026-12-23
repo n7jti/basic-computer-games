@@ -31,6 +31,85 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(runtime.get("A"), 10)
 
+    def test_load_resets_execution_state_and_keeps_configuration(self):
+        output = []
+        input_func = lambda _: "answer"
+        runtime = BasicRuntime(output=output.append, input_func=input_func)
+        runtime.breakpoints.add(90)
+        runtime.load(
+            "10 DATA 1:READ A:DIM B(2):B(1)=3:DEF FNA(X)=X+1\n"
+            "20 FOR I=1 TO 2:GOSUB 40\n"
+            "30 END\n"
+            "40 STOP"
+        )
+        runtime.run()
+        self.assertEqual(runtime.data_pos, 1)
+        self.assertTrue(runtime.for_stack)
+        self.assertTrue(runtime.return_stack)
+        runtime.last_random = 0.9
+        runtime.skip_line = True
+        runtime.resume_index = 1
+        runtime.returning = True
+        runtime.paused = True
+        runtime.pause_reason = "old"
+        rng = runtime.rng
+
+        runtime.load("10 DATA 2:READ A:END")
+        self.assertEqual(runtime.vars, {})
+        self.assertEqual(runtime.arrays, {})
+        self.assertEqual(runtime.array_dims, {})
+        self.assertEqual(runtime.functions, {})
+        self.assertEqual(runtime.return_stack, [])
+        self.assertEqual(runtime.for_stack, [])
+        self.assertEqual(runtime.data_pos, 0)
+        self.assertEqual(runtime.last_random, 0.5)
+        self.assertEqual((runtime.pc, runtime.current_index), (0, 0))
+        self.assertFalse(runtime.stopped or runtime.skip_line or runtime.returning or runtime.paused)
+        self.assertIsNone(runtime.resume_index)
+        self.assertEqual(runtime.pause_reason, "")
+        self.assertEqual(runtime.breakpoints, {90})
+        self.assertIs(runtime.rng, rng)
+        self.assertEqual(runtime.output, output.append)
+        self.assertIs(runtime.input, input_func)
+        runtime.run()
+        self.assertEqual(runtime.get("A"), 2)
+
+    def test_repl_run_reloads_fresh_execution_state(self):
+        result = subprocess.run(
+            [sys.executable, "interpreter/basic.py"],
+            input="10 DATA 1:READ A:B=B+1:PRINT A;B:END\nRUN\nRUN\nEXIT\n",
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.count(" 1  1 \n"), 2)
+        self.assertEqual(result.stderr, "")
+
+    def test_debug_restart_resets_state_and_preserves_breakpoints(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".bas", delete=False,
+                                         encoding="utf-8") as handle:
+            handle.write(
+                "10 DATA 1:READ A:DIM B(2):B(1)=3\n"
+                "20 FOR I=1 TO 2:GOSUB 40\n"
+                "30 END\n"
+                "40 STOP\n"
+            )
+            path = handle.name
+        commands = iter(["BREAK 40", "CONTINUE", "SET DATA(1) = 9", "RESTART",
+                         "VARS", "ARRAYS", "DATA", "WHERE", "BREAK",
+                         "CONTINUE", "CONTINUE", "QUIT"])
+        output = []
+        try:
+            debug_cli(path, input_func=lambda _: next(commands), output=output.append)
+        finally:
+            os.unlink(path)
+        text = "\n".join(output)
+        self.assertIn("(no scalar variables)", text)
+        self.assertIn("(no arrays)", text)
+        self.assertIn("READ pointer: 0\nDATA: 1", text)
+        self.assertIn("GOSUB stack: []\nFOR stack: []", text)
+        self.assertIn("Breakpoints: [40]", text)
+        self.assertEqual(text.count("breakpoint at 40"), 2)
+
     def test_false_if_skips_remainder_of_line(self):
         runtime = BasicRuntime()
         runtime.load("10 A=0:IF 0 THEN A=1:A=2\n20 END")
@@ -71,14 +150,14 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(output, ["A   B  C\n"])
 
-    def test_print_tab_bounds_and_column_survives_load(self):
+    def test_print_tab_bounds_and_column_resets_on_load(self):
         output = []
         runtime = BasicRuntime(output=output.append)
         runtime.load('10 PRINT "AB";:END')
         runtime.run()
         runtime.load('10 PRINT TAB(0);TAB(-1);TAB(2);TAB(4.9);"X";SPC(-1):END')
         runtime.run()
-        self.assertEqual(output, ["AB", "  X\n"])
+        self.assertEqual(output, ["AB", "    X\n"])
 
     def test_print_column_across_statements_commas_and_line_resets(self):
         output = []
@@ -218,6 +297,81 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(runtime.arrays["G$"][(1,)], "B")
         self.assertEqual(runtime.arrays["G$"][(2,)], "W")
+
+    def test_array_access_rejects_invalid_indexes_and_undeclared_arrays(self):
+        cases = [
+            ("", "A(0)", NameError),
+            ("DIM A(2)", "A(100)", IndexError),
+            ("DIM A(2)", "A(-1)", IndexError),
+            ("DIM A(2)", "A(1.5)", IndexError),
+            ("DIM A(2)", "A(0,1)", IndexError),
+            ("DIM A(2,3)", "A(1)", IndexError),
+            ("DIM A(2,3)", "A(1,4)", IndexError),
+        ]
+        for declaration, target, error in cases:
+            for statement in (target + "=7", "X=" + target):
+                with self.subTest(declaration=declaration, statement=statement):
+                    runtime = BasicRuntime()
+                    runtime.load("10 " + (declaration + ":" if declaration else "") +
+                                 statement + ":END")
+                    with self.assertRaises(RuntimeError) as raised:
+                        runtime.run()
+                    self.assertIsInstance(raised.exception.__cause__, error)
+                    self.assertNotIn((100,), runtime.arrays.get("A", {}))
+
+    def test_array_access_valid_boundaries_defaults_and_expressions(self):
+        runtime = BasicRuntime()
+        runtime.load('10 DIM A(2,3),B(2),S$(2)\n'
+                     '20 B(0)=1:A(B(0),3)=7:S$(2)="OK"\n'
+                     '30 X=A(1,3):Y=A(0,0):Z$=S$(0):W$=S$(2)\n'
+                     '40 A(VAL(MID$("12",1,1)),2)=9:Q=ABS(-2):END')
+        runtime.run()
+        self.assertEqual(runtime.get("X"), 7.0)
+        self.assertEqual(runtime.get("Y"), 0.0)
+        self.assertEqual(runtime.get("Z$"), "")
+        self.assertEqual(runtime.get("W$"), "OK")
+        self.assertEqual(runtime.get("Q"), 2.0)
+        self.assertEqual(runtime.arrays["A"][(1, 2)], 9.0)
+
+    def test_input_and_debug_set_validate_array_indexes(self):
+        runtime = BasicRuntime(input_func=lambda _: "7")
+        runtime.load("10 DIM A(2):INPUT A(3):END")
+        with self.assertRaises(RuntimeError) as raised:
+            runtime.run()
+        self.assertIsInstance(raised.exception.__cause__, IndexError)
+        self.assertEqual(runtime.arrays["A"], {})
+        for target in ("A(-1)", "A(1.5)", "A(0,1)", "B(0)"):
+            with self.subTest(target=target):
+                with self.assertRaises((IndexError, NameError)):
+                    runtime.debug_set(target, "7")
+        self.assertEqual(runtime.arrays["A"], {})
+
+    def test_input_array_validation_precedes_all_assignments(self):
+        runtime = BasicRuntime(input_func=lambda _: "7,8")
+        runtime.load("10 DIM A(2):X=1:INPUT X,A(3):END")
+        with self.assertRaises(RuntimeError) as raised:
+            runtime.run()
+        self.assertIsInstance(raised.exception.__cause__, IndexError)
+        self.assertEqual(runtime.get("X"), 1.0)
+        self.assertEqual(runtime.arrays["A"], {})
+
+    def test_read_and_input_array_elements(self):
+        responses = iter(['"HELLO"', ""])
+        runtime = BasicRuntime(input_func=lambda _: next(responses))
+        runtime.load('10 DIM A(2),S$(1):DATA 7\n'
+                     '20 READ A(2):INPUT S$(0):INPUT S$(1):END')
+        runtime.run()
+        self.assertEqual(runtime.arrays["A"][(2,)], 7.0)
+        self.assertEqual(runtime.arrays["S$"][(0,)], "HELLO")
+        self.assertEqual(runtime.arrays["S$"][(1,)], "")
+
+        runtime = BasicRuntime()
+        runtime.load("10 DIM A(2):DATA 7:READ A(3):END")
+        with self.assertRaises(RuntimeError) as raised:
+            runtime.run()
+        self.assertIsInstance(raised.exception.__cause__, IndexError)
+        self.assertEqual(runtime.data_pos, 0)
+        self.assertEqual(runtime.arrays["A"], {})
 
     def test_debug_step_breakpoint_and_inspection(self):
         runtime = BasicRuntime()

@@ -23,10 +23,19 @@ dimensions in `array_dims`, DATA values in `data`, and the READ cursor in
 handles FOR/NEXT and RETURN continuation. `return_stack` and `for_stack` must
 remain coherent across jumps.
 
+`load()` resets execution state before collecting the new program's DATA.
+It preserves I/O callbacks, the random generator, and debugger breakpoints;
+the last random value returns to its default. REPL `RUN` and debugger
+`RESTART` reload the source. `step()` and `continue_run()` preserve state;
+`run(reset=True)` resets only the execution position and flags, not variables
+or stacks, so use `load()` for a fresh execution.
+
 Variable names are canonicalized to their first two uppercase characters.
 Numeric variables default to `0.0`; `$` variables default to an empty string.
 Array bounds are stored as lengths, so a `DIM A(10)` allocation accepts indexes
-0 through 10.
+0 through 10. Expression reads, assignments, `READ`, `INPUT`, and debugger
+`SET` share DIM, dimensionality, integer-index, and bounds validation.
+Unassigned valid numeric and string elements default to `0.0` and `""`.
 
 ## Execution invariants
 

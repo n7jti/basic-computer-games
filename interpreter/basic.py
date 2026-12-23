@@ -110,9 +110,8 @@ class ExpressionParser:
                         self.take(",")
                 self.take(")")
                 key = self.runtime.canon(token.value)
-                if key in self.runtime.arrays:
-                    indexes = tuple(int(self.runtime.number(arg)) for arg in args)
-                    return self.runtime.arrays[key].get(indexes, 0.0)
+                if key in self.runtime.array_dims:
+                    return self.runtime.get_array(token.value, args)
                 return self.runtime.call(token.value, args)
             return self.runtime.get(token.value)
         raise SyntaxError("unexpected token %s" % token.value)
@@ -146,18 +145,22 @@ class BasicRuntime:
         stdin = stdin or sys.stdin
         self.output = output or (lambda text: write_stream(stdout, text))
         self.input = input_func or (lambda prompt: read_stream(stdin, prompt, stdout))
-        self.print_column = 0
-        self.pending_print_column: int | None = None
-        self.vars: dict[str, object] = {}
-        self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
-        self.array_dims: dict[str, tuple[int, ...]] = {}
-        self.data: list[object] = []
-        self.data_pos = 0
-        self.functions: dict[str, tuple[str, str]] = {}
-        self.last_random = 0.5
         self.rng = random.Random()
         self.program: dict[int, list[str]] = {}
         self.lines: list[int] = []
+        self.data: list[object] = []
+        self.breakpoints: set[int] = set()
+        self._reset_execution_state()
+
+    def _reset_execution_state(self):
+        self.vars: dict[str, object] = {}
+        self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
+        self.array_dims: dict[str, tuple[int, ...]] = {}
+        self.data_pos = 0
+        self.functions: dict[str, tuple[str, str]] = {}
+        self.last_random = 0.5
+        self.print_column = 0
+        self.pending_print_column: int | None = None
         self.pc = 0
         self.return_stack: list[tuple[int, int]] = []
         self.for_stack: list[dict[str, object]] = []
@@ -166,7 +169,6 @@ class BasicRuntime:
         self.resume_index: int | None = None
         self.returning = False
         self.current_index = 0
-        self.breakpoints: set[int] = set()
         self.paused = False
         self.pause_reason = ""
 
@@ -192,6 +194,35 @@ class BasicRuntime:
             self.vars[key] = str(value)
         else:
             self.vars[key] = self.number(value)
+
+    def array_indexes(self, name: str, indexes: list) -> tuple[int, ...]:
+        key = self.canon(name)
+        if key not in self.array_dims:
+            raise NameError("array not DIM'd: %s" % name)
+        if len(indexes) != len(self.array_dims[key]):
+            raise IndexError("wrong number of array indexes")
+        coords = []
+        for index in indexes:
+            numeric_index = self.number(index)
+            if not math.isfinite(numeric_index) or not numeric_index.is_integer():
+                raise IndexError("array index must be an integer")
+            coords.append(int(numeric_index))
+        if any(index < 0 or index >= size
+               for index, size in zip(coords, self.array_dims[key])):
+            raise IndexError("array index out of range")
+        return tuple(coords)
+
+    def get_array(self, name: str, indexes: list):
+        coords = self.array_indexes(name, indexes)
+        return self.arrays[self.canon(name)].get(coords, "" if name.endswith("$") else 0.0)
+
+    def array_target(self, name: str):
+        array = re.fullmatch(r"([A-Za-z][A-Za-z0-9]*\$?)\s*\((.*)\)", name.strip())
+        if not array:
+            return None
+        variable, indexes = array.groups()
+        coords = self.array_indexes(variable, [self.eval(item) for item in split_csv(indexes)])
+        return self.canon(variable), coords
 
     def eval(self, text: str):
         parser = ExpressionParser(self, lex(text))
@@ -243,15 +274,16 @@ class BasicRuntime:
             return " " * max(0, int(self.number(args[0])) - column)
         if name == "SPC":
             return " " * max(0, int(self.number(args[0])))
-        raise NameError("unknown function %s" % name)
+        return self.get_array(name, args)
 
     def load(self, text: str):
-        """Load numbered source and reset all program-position state.
+        """Load numbered source for a fresh execution, preserving configuration.
 
         DATA is collected while loading because READ follows DATA statements
         in source order, not execution order.  The DATA cursor itself is reset
         here; a later RESTORE changes only that cursor.
         """
+        self._reset_execution_state()
         self.program.clear()
         self.data.clear()
         for raw in text.replace("\r\n", "\n").replace("\r", "\n").splitlines():
@@ -270,14 +302,6 @@ class BasicRuntime:
             for statement in self.program[number]:
                 if statement.upper().startswith("DATA"):
                     self.data.extend(self.parse_data(statement[4:]))
-        self.pc = 0
-        self.stopped = False
-        self.skip_line = False
-        self.resume_index = None
-        self.returning = False
-        self.current_index = 0
-        self.paused = False
-        self.pause_reason = ""
 
     def parse_data(self, text: str) -> list[object]:
         values = []
@@ -424,22 +448,7 @@ class BasicRuntime:
         if array_match:
             name, index_text = array_match.groups()
             key = self.canon(name)
-            if key not in self.array_dims:
-                raise NameError("array not DIM'd: %s" % name)
-            index_parts = split_csv(index_text)
-            if len(index_parts) != len(self.array_dims[key]):
-                raise IndexError("wrong number of array indexes")
-            indexes = []
-            for part in index_parts:
-                index_value = self.eval(part)
-                numeric_index = self.number(index_value)
-                if numeric_index != int(numeric_index):
-                    raise IndexError("array index must be an integer")
-                indexes.append(int(numeric_index))
-            coords = tuple(indexes)
-            if any(index < 0 or index >= size
-                   for index, size in zip(coords, self.array_dims[key])):
-                raise IndexError("array index out of range")
+            coords = self.array_indexes(name, [self.eval(part) for part in split_csv(index_text)])
             self.arrays[key][coords] = str(value) if name.endswith("$") else self.number(value)
             return "%s%s = %r" % (name, coords, self.arrays[key][coords])
 
@@ -559,7 +568,7 @@ class BasicRuntime:
             return
         if upper.startswith("READ"):
             for name in split_csv(text[4:].strip()):
-                self.set(name, self.data[self.data_pos])
+                self.assign_input_value(name, self.data[self.data_pos])
                 self.data_pos += 1
             return
         if upper.startswith("RESTORE"):
@@ -584,15 +593,8 @@ class BasicRuntime:
         if "=" in text:
             left, right = text.split("=", 1)
             left = left.strip()
-            array = re.match(r"([A-Za-z][A-Za-z0-9]*\$?)\((.*)\)$", left)
             value = self.eval(right)
-            if array:
-                name, indexes = array.groups()
-                key = self.canon(name)
-                coords = tuple(int(self.number(self.eval(x))) for x in indexes.split(","))
-                self.arrays.setdefault(key, {})[coords] = value
-            else:
-                self.set(left, value)
+            self.assign_input_value(left, value)
             return
         raise SyntaxError("cannot execute: %s" % statement)
 
@@ -686,7 +688,7 @@ class BasicRuntime:
                     self.print_column = 0
                     if response.strip():
                         values = split_csv(response)
-                    elif names[len(raw_values)].strip().endswith("$"):
+                    elif names[len(raw_values)].strip().split("(", 1)[0].rstrip().endswith("$"):
                         values = [""]
                     else:
                         values = []
@@ -699,31 +701,34 @@ class BasicRuntime:
                     self.parse_input_value(name, value)
                     for name, value in zip(names, raw_values)
                 ]
-                for name, value in zip(names, converted):
-                    self.assign_input_value(name, value)
-                return
             except (ValueError, TypeError):
                 self.output("?Redo from start")
                 self.print_column = self.column_after(self.print_column, "?Redo from start")
+                continue
+            targets = [self.array_target(name) for name in names]
+            for name, target, value in zip(names, targets, converted):
+                if target is None:
+                    self.set(name.strip(), value)
+                else:
+                    key, coords = target
+                    self.arrays[key][coords] = value
+            return
 
     def parse_input_value(self, name: str, value: str):
         value = value.strip()
-        if name.strip().endswith("$"):
+        if name.strip().split("(", 1)[0].rstrip().endswith("$"):
             if len(value) >= 2 and value[0] == value[-1] == '"':
                 return value[1:-1]
             return value
         return self.number(value)
 
     def assign_input_value(self, name: str, value):
-        array = re.match(r"([A-Za-z][A-Za-z0-9]*\$?)\((.*)\)$", name.strip())
-        if not array:
+        target = self.array_target(name)
+        if target is None:
             self.set(name.strip(), value)
             return
-        variable, indexes = array.groups()
-        key = self.canon(variable)
-        coords = tuple(int(self.number(self.eval(item)))
-                      for item in split_csv(indexes))
-        self.arrays.setdefault(key, {})[coords] = value
+        key, coords = target
+        self.arrays[key][coords] = value
 
 
 def diagnostics() -> None:

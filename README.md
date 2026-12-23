@@ -79,6 +79,15 @@ and EOF exits return status 0; load and runtime failures return nonzero.
 Embedding callers can inject `stdin`/`stdout` streams or `input_func`/`output`
 callbacks into `BasicRuntime`.
 
+Each `BasicRuntime.load()` starts a fresh execution: variables, arrays,
+functions, control-flow stacks, the READ pointer, and execution flags are
+reset. REPL `RUN` and debugger `RESTART` reload the source and do the same.
+Breakpoints, I/O configuration, and the random generator are retained;
+`RND(0)` starts with its default value until another random value is drawn.
+Debugger `STEP` and `CONTINUE` instead preserve execution state. Calling
+`run(reset=True)` alone resets the execution position, not all program state;
+reload the source for a fresh execution.
+
 ## Tests, coverage, and requirements
 
 Run the complete test suite and interpreter diagnostics locally:
