@@ -112,6 +112,18 @@ class AceyDuceyPlayerTests(unittest.TestCase):
             self.assertNotIn("ACEY DUCEY CARD GAME", result.stdout)
             self.assertEqual(result.stderr, "")
 
+    def test_cli_uses_explicit_interpreter(self):
+        # AI-003: an explicit Python executable is not replaced by the default.
+        with tempfile.TemporaryDirectory() as directory:
+            missing = os.path.join(directory, "missing-python")
+            result = subprocess.run(
+                [sys.executable, os.path.abspath(MODULE_PATH),
+                 "--interpreter", missing, "--target", "100"],
+                cwd=directory, capture_output=True, text=True, timeout=15,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("AI player error:", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

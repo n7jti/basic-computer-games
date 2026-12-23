@@ -62,6 +62,7 @@
       "path": "ai-player/acey_ducey_player.py",
       "strategy": "exact_probability_half_kelly",
       "target_default": 1000,
+      "paths": "bundled interpreter and default game are relative to the player location; explicit game paths and Python executables are passed through",
       "delay_default_seconds": 1.0,
       "controls": "+ speeds up, - slows down",
       "tests": "tests/test_acey_ducey_player.py"
@@ -79,7 +80,8 @@
       {
         "issue": 2,
         "url": "https://github.com/n7jti/basic-computer-games/issues/2",
-        "summary": "Acey Ducey AI uses repository-relative paths"
+        "summary": "Acey Ducey AI uses repository-relative paths",
+        "resolution": "Bundled paths are anchored to the player location; see AI-003."
       },
       {
         "issue": 3,
