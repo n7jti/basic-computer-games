@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "project": "classic-basic-games",
+  "runtime": {
+    "entrypoint": "interpreter/basic.py",
+    "language": "Python 3 standard library",
+    "debugger_command": "python interpreter/basic.py --debug FILE"
+  },
+  "games": [
+    "games/mastermind/source/mastermind.bas",
+    "games/super-star-trek/source/superstartrek.bas"
+  ],
+  "validation": {
+    "diagnostics": "python interpreter/basic.py --test",
+    "tests": "python -m unittest discover -s tests -v",
+    "last_verified_test_count": 20
+  },
+  "debugger": {
+    "set_syntax": "SET <target> = <expression>",
+    "targets": [
+      "scalar variables",
+      "array elements",
+      "one-based DATA(n) values"
+    ],
+    "inspection_commands": [
+      "WHERE",
+      "VARS",
+      "ARRAYS",
+      "DATA",
+      "AST"
+    ]
+  },
+  "requirements": "docs/requirements.md",
+  "quality_refactor": {
+    "status": "first staged pass complete",
+    "completed": [
+      "Extracted lexical, splitting, token, AST, and precedence helpers into interpreter/syntax.py.",
+      "Added explanatory comments for parser and runtime state-machine invariants.",
+      "Added malformed-syntax regression tests."
+    ],
+    "next_stage": "Audit and extract runtime control-flow and I/O responsibilities without changing compatibility behavior."
+  },
+  "known_limitations": [
+    "Some intended BASIC dialect requirements remain Partial or Planned.",
+    "Book scan transcription comparisons are not complete for every game.",
+    "Coverage is report-only and has no enforced threshold."
+  ],
+  "next_steps": [
+    "Use the debugger to reproduce new game compatibility defects.",
+    "Add a requirement and focused regression test for each confirmed defect.",
+    "Keep this state file synchronized when durable project status changes."
+  ]
+}

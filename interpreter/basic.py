@@ -1,0 +1,891 @@
+"""A small, standard-library-only Microsoft BASIC interpreter.
+
+It is intentionally pragmatic: the parser accepts the compact syntax used by
+classic BASIC listings while keeping the runtime independent of any one game.
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import random
+import re
+import sys
+from typing import Callable
+
+try:
+    from .syntax import (
+        AstNode, PRECEDENCE, Token, expression_ast, lex, split_csv,
+        split_statements, statement_ast,
+    )
+except ImportError:  # Supports direct execution: python interpreter/basic.py
+    from syntax import (  # type: ignore
+        AstNode, PRECEDENCE, Token, expression_ast, lex, split_csv,
+        split_statements, statement_ast,
+    )
+
+
+def write_stdout(text: str) -> None:
+    sys.stdout.write(text)
+    sys.stdout.flush()
+
+
+class ExpressionParser:
+    """Evaluate one tokenized BASIC expression.
+
+    This is a small Pratt-style parser.  The ``minimum`` argument is the
+    binding power of the expression being parsed; recursively asking for a
+    higher minimum makes ordinary operators left-associative while the
+    special case for ``^`` preserves BASIC's right-associative exponentiation.
+    """
+
+    def __init__(self, runtime: "BasicRuntime", tokens: list[Token]):
+        self.runtime, self.tokens, self.pos = runtime, tokens, 0
+
+    def peek(self, value: str | None = None) -> Token | None:
+        if self.pos >= len(self.tokens):
+            return None
+        token = self.tokens[self.pos]
+        return token if value is None or token.value == value else None
+
+    def take(self, value: str | None = None) -> Token:
+        token = self.peek(value)
+        if token is None:
+            expected = value or "token"
+            raise SyntaxError("expected %s" % expected)
+        self.pos += 1
+        return token
+
+    def parse(self, minimum: int = 0):
+        left = self.prefix()
+        while self.peek() and self.peek().value in PRECEDENCE:
+            op = self.peek().value
+            rank = PRECEDENCE[op]
+            if rank < minimum:
+                break
+            self.take()
+            right = self.parse(rank if op == "^" else rank + 1)
+            left = self.apply(op, left, right)
+        return left
+
+    def prefix(self):
+        token = self.take()
+        if token.value in ("+", "-"):
+            value = self.parse(7)
+            return value if token.value == "+" else -self.runtime.number(value)
+        if token.value == "NOT":
+            return ~int(self.runtime.number(self.parse(7)))
+        if token.kind == "NUMBER":
+            return float(token.value)
+        if token.kind == "STRING":
+            return token.value
+        if token.value == "(":
+            value = self.parse()
+            self.take(")")
+            return value
+        if token.kind == "IDENT":
+            if self.peek("("):
+                self.take("(")
+                args = []
+                if not self.peek(")"):
+                    while True:
+                        args.append(self.parse())
+                        if not self.peek(","):
+                            break
+                        self.take(",")
+                self.take(")")
+                key = self.runtime.canon(token.value)
+                if key in self.runtime.arrays:
+                    indexes = tuple(int(self.runtime.number(arg)) for arg in args)
+                    return self.runtime.arrays[key].get(indexes, 0.0)
+                return self.runtime.call(token.value, args)
+            return self.runtime.get(token.value)
+        raise SyntaxError("unexpected token %s" % token.value)
+
+    def apply(self, op: str, left, right):
+        if op == "+":
+            return left + right
+        if op == "-":
+            return self.runtime.number(left) - self.runtime.number(right)
+        if op == "*":
+            return self.runtime.number(left) * self.runtime.number(right)
+        if op == "/":
+            return self.runtime.number(left) / self.runtime.number(right)
+        if op == "^":
+            return self.runtime.number(left) ** self.runtime.number(right)
+        if op in ("AND", "OR"):
+            a, b = int(self.runtime.number(left)), int(self.runtime.number(right))
+            return (a & b) if op == "AND" else (a | b)
+        a, b = left, right
+        result = {"=": a == b, "<>": a != b, "><": a != b,
+                  "<": a < b, ">": a > b, "<=": a <= b, "=<": a <= b,
+                  ">=": a >= b, "=>": a >= b}[op]
+        return -1 if result else 0
+
+
+class BasicRuntime:
+    def __init__(self, output: Callable[[str], None] | None = None,
+                 input_func: Callable[[str], str] = input):
+        self.output, self.input = output or write_stdout, input_func
+        self.vars: dict[str, object] = {}
+        self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
+        self.array_dims: dict[str, tuple[int, ...]] = {}
+        self.data: list[object] = []
+        self.data_pos = 0
+        self.functions: dict[str, tuple[str, str]] = {}
+        self.last_random = 0.5
+        self.rng = random.Random()
+        self.program: dict[int, list[str]] = {}
+        self.lines: list[int] = []
+        self.pc = 0
+        self.return_stack: list[tuple[int, int]] = []
+        self.for_stack: list[dict[str, object]] = []
+        self.stopped = False
+        self.skip_line = False
+        self.resume_index: int | None = None
+        self.returning = False
+        self.current_index = 0
+        self.breakpoints: set[int] = set()
+        self.paused = False
+        self.pause_reason = ""
+
+    @staticmethod
+    def canon(name: str) -> str:
+        return name.upper()[:2]
+
+    @staticmethod
+    def number(value) -> float:
+        if isinstance(value, str):
+            return float(value.strip() or 0)
+        return float(value)
+
+    def get(self, name: str):
+        key = self.canon(name)
+        if key not in self.vars:
+            self.vars[key] = "" if name.endswith("$") else 0.0
+        return self.vars[key]
+
+    def set(self, name: str, value):
+        key = self.canon(name)
+        if name.endswith("$"):
+            self.vars[key] = str(value)
+        else:
+            self.vars[key] = self.number(value)
+
+    def eval(self, text: str):
+        parser = ExpressionParser(self, lex(text))
+        value = parser.parse()
+        if parser.pos != len(parser.tokens):
+            raise SyntaxError("trailing expression: %s" % text)
+        return value
+
+    def call(self, name: str, args: list):
+        name = name.upper()
+        if name in self.functions:
+            variable, formula = self.functions[name]
+            old = self.get(variable)
+            self.set(variable, args[0])
+            try:
+                return self.eval(formula)
+            finally:
+                self.set(variable, old)
+        one = lambda f: f(self.number(args[0]))
+        if name == "ABS": return one(abs)
+        if name == "ATN": return one(math.atan)
+        if name == "COS": return one(math.cos)
+        if name == "EXP": return one(math.exp)
+        if name == "INT": return math.floor(self.number(args[0]))
+        if name == "LOG": return one(math.log)
+        if name == "SGN": return -1 if self.number(args[0]) < 0 else (1 if self.number(args[0]) > 0 else 0)
+        if name == "SIN": return one(math.sin)
+        if name == "SQR": return one(math.sqrt)
+        if name == "TAN": return one(math.tan)
+        if name == "ASC": return ord(str(args[0])[0])
+        if name == "CHR$": return chr(int(self.number(args[0])))
+        if name == "LEN": return len(str(args[0]))
+        if name == "LEFT$": return str(args[0])[:int(self.number(args[1]))]
+        if name == "RIGHT$": return str(args[0])[-int(self.number(args[1])):]
+        if name == "MID$": return str(args[0])[int(self.number(args[1])) - 1:int(self.number(args[1])) - 1 + (int(self.number(args[2])) if len(args) > 2 else 32767)]
+        if name == "STR$": return str(self.number(args[0])).replace(".0", "")
+        if name == "VAL": return self.number(args[0])
+        if name == "RND":
+            value = self.number(args[0])
+            if value < 0:
+                self.rng.seed(value)
+            elif value == 0:
+                return self.last_random
+            self.last_random = self.rng.random()
+            return self.last_random
+        if name == "TAB" or name == "SPC":
+            return " " * max(0, int(self.number(args[0])))
+        raise NameError("unknown function %s" % name)
+
+    def load(self, text: str):
+        """Load numbered source and reset all program-position state.
+
+        DATA is collected while loading because READ follows DATA statements
+        in source order, not execution order.  The DATA cursor itself is reset
+        here; a later RESTORE changes only that cursor.
+        """
+        self.program.clear()
+        self.data.clear()
+        for raw in text.replace("\r\n", "\n").replace("\r", "\n").splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            match = re.match(r"(\d+)\s*(.*)", line)
+            if not match:
+                raise SyntaxError("missing line number: %s" % raw)
+            number, body = int(match.group(1)), match.group(2)
+            if body.startswith("'"):
+                body = "REM " + body[1:]
+            self.program[number] = split_statements(body)
+        self.lines = sorted(self.program)
+        for number in self.lines:
+            for statement in self.program[number]:
+                if statement.upper().startswith("DATA"):
+                    self.data.extend(self.parse_data(statement[4:]))
+        self.pc = 0
+        self.stopped = False
+        self.skip_line = False
+        self.resume_index = None
+        self.returning = False
+        self.current_index = 0
+        self.paused = False
+        self.pause_reason = ""
+
+    def parse_data(self, text: str) -> list[object]:
+        values = []
+        for item in split_csv(text):
+            item = item.strip()
+            if item.startswith('"') and item.endswith('"'):
+                values.append(item[1:-1])
+            elif re.fullmatch(r"[A-Za-z][A-Za-z0-9]*\$?", item):
+                # Classic BASIC DATA commonly leaves string literals
+                # unquoted, as in DATA BLACK,WHITE,RED.
+                values.append(item)
+            else:
+                values.append(self.eval(item))
+        return values
+
+    def jump(self, line: int):
+        if line not in self.program:
+            raise RuntimeError("undefined line %d" % line)
+        self.pc = self.lines.index(line)
+
+    def run(self, reset: bool = True, max_steps: int | None = None,
+            ignore_breakpoint: bool = False):
+        """Run until STOP/END, a breakpoint, or a debugger step boundary.
+
+        ``pc`` identifies a BASIC line, while ``current_index`` identifies a
+        colon-separated statement within that line.  A jump to another line
+        must reset the statement index; FOR/NEXT and RETURN instead use
+        ``resume_index`` to resume at a deliberate position.
+        """
+        if reset:
+            self.pc = 0
+            self.stopped = False
+            self.skip_line = False
+            self.resume_index = None
+            self.returning = False
+            self.current_index = 0
+        self.paused = False
+        self.pause_reason = ""
+        steps = 0
+        while self.pc < len(self.lines) and not self.stopped:
+            line = self.lines[self.pc]
+            if (not ignore_breakpoint and self.current_index == 0
+                    and line in self.breakpoints):
+                self.paused = True
+                self.pause_reason = "breakpoint at %d" % line
+                return
+            ignore_breakpoint = False
+            statements = self.program[line]
+            index = self.resume_index if self.resume_index is not None else self.current_index
+            self.resume_index = None
+            jumped = False
+            while index < len(statements) and not self.stopped:
+                self.current_index = index
+                old_pc = self.pc
+                try:
+                    self.execute(statements[index], line, index)
+                except Exception as error:
+                    raise RuntimeError("line %d: %s" % (line, statements[index])) from error
+                if self.returning:
+                    self.returning = False
+                    jumped = True
+                    break
+                if self.resume_index is not None:
+                    if self.pc != old_pc:
+                        jumped = True
+                        break
+                    index = self.resume_index
+                    self.resume_index = None
+                    continue
+                if self.pc != old_pc:
+                    self.current_index = 0
+                    jumped = True
+                    break
+                if self.skip_line:
+                    self.skip_line = False
+                    break
+                index += 1
+                steps += 1
+                if max_steps is not None and steps >= max_steps:
+                    if index < len(statements):
+                        self.current_index = index
+                    else:
+                        self.pc += 1
+                        self.current_index = 0
+                    self.paused = True
+                    self.pause_reason = "single-step"
+                    return
+            if not jumped:
+                self.pc += 1
+                self.current_index = 0
+        self.paused = False
+
+    def continue_run(self):
+        self.run(reset=False, ignore_breakpoint=True)
+
+    def step(self):
+        self.run(reset=False, max_steps=1, ignore_breakpoint=True)
+
+    def location(self) -> tuple[int | None, int]:
+        if self.pc >= len(self.lines):
+            return None, self.current_index
+        return self.lines[self.pc], self.current_index
+
+    def debug_where(self) -> str:
+        line, index = self.location()
+        if line is None:
+            return "program stopped"
+        statement = self.program[line][index] if index < len(self.program[line]) else ""
+        return ("line %d statement %d: %s\nGOSUB stack: %s\nFOR stack: %s"
+                % (line, index, statement, self.return_stack, self.for_stack))
+
+    def debug_vars(self) -> str:
+        return "\n".join("%s = %r" % item for item in sorted(self.vars.items())) or "(no scalar variables)"
+
+    def debug_arrays(self) -> str:
+        if not self.arrays:
+            return "(no arrays)"
+        return "\n".join("%s%s = %s" % (name, self.array_dims.get(name, ()), self.arrays[name])
+                         for name in sorted(self.arrays))
+
+    def debug_data(self) -> str:
+        values = ", ".join(repr(value) for value in self.data)
+        return "READ pointer: %d\nDATA: %s" % (self.data_pos, values)
+
+    def debug_set(self, target: str, expression: str) -> str:
+        target = target.strip()
+        expression = expression.strip()
+        if not target or not expression:
+            raise SyntaxError("SET requires a target and expression")
+        value = self.eval(expression)
+
+        data_match = re.fullmatch(r"DATA\s*\(\s*(\d+)\s*\)", target, re.I)
+        if data_match:
+            position = int(data_match.group(1))
+            if not 1 <= position <= len(self.data):
+                raise IndexError("DATA index out of range: %d" % position)
+            self.data[position - 1] = value
+            return "DATA(%d) = %r" % (position, value)
+
+        array_match = re.fullmatch(
+            r"([A-Za-z][A-Za-z0-9]*\$?)\s*\((.*)\)", target)
+        if array_match:
+            name, index_text = array_match.groups()
+            key = self.canon(name)
+            if key not in self.array_dims:
+                raise NameError("array not DIM'd: %s" % name)
+            index_parts = split_csv(index_text)
+            if len(index_parts) != len(self.array_dims[key]):
+                raise IndexError("wrong number of array indexes")
+            indexes = []
+            for part in index_parts:
+                index_value = self.eval(part)
+                numeric_index = self.number(index_value)
+                if numeric_index != int(numeric_index):
+                    raise IndexError("array index must be an integer")
+                indexes.append(int(numeric_index))
+            coords = tuple(indexes)
+            if any(index < 0 or index >= size
+                   for index, size in zip(coords, self.array_dims[key])):
+                raise IndexError("array index out of range")
+            self.arrays[key][coords] = str(value) if name.endswith("$") else self.number(value)
+            return "%s%s = %r" % (name, coords, self.arrays[key][coords])
+
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*\$?", target):
+            raise SyntaxError("invalid SET target: %s" % target)
+        self.set(target, value)
+        return "%s = %r" % (target, self.get(target))
+
+    def debug_ast(self) -> str:
+        line, index = self.location()
+        if line is None:
+            return "(program stopped)"
+        statement = self.program[line][index]
+        return "line %d statement %d\n%s" % (line, index, statement_ast(statement).render())
+
+    def debug_list(self, line: int | None = None) -> str:
+        if not self.lines:
+            return "(no program loaded)"
+        if line is None:
+            line = self.location()[0] or self.lines[0]
+        position = self.lines.index(line) if line in self.lines else 0
+        selected = self.lines[max(0, position - 2):position + 3]
+        return "\n".join("%s%d %s" % ("> " if value == line else "  ",
+                                      value, ":".join(self.program[value]))
+                        for value in selected)
+
+    def execute(self, statement: str, line: int, index: int):
+        """Execute one statement and update the explicit machine state.
+
+        Statements may change the next program location, push or pop a control
+        stack, or request that the rest of the current line be skipped.  The
+        outer run loop observes those state changes after this method returns.
+        """
+        text = statement.strip()
+        upper = text.upper()
+        if not text or upper.startswith("REM") or text.startswith("'"):
+            return
+        if upper.startswith("IF"):
+            match = re.match(r"IF\s*(.*?)\s*THEN\s*(.*)$", text, re.I)
+            if not match:
+                raise SyntaxError(text)
+            condition, action = match.groups()
+            if self.number(self.eval(condition)) != 0:
+                if re.fullmatch(r"\d+", action.strip()):
+                    self.jump(int(action.strip()))
+                else:
+                    self.execute(action, line, index)
+            else:
+                # Classic line-number branches continue with the next
+                # statement; an inline statement branch consumes the rest.
+                self.skip_line = not re.fullmatch(r"\d+", action.strip())
+            return
+        match = re.match(r"ON\s+(.+?)\s+(GOTO|GOSUB)\s+(.+)$", text, re.I)
+        if match:
+            choice = int(self.number(self.eval(match.group(1)))) - 1
+            targets = [int(self.number(self.eval(x))) for x in split_csv(match.group(3))]
+            if 0 <= choice < len(targets):
+                if match.group(2).upper() == "GOSUB":
+                    self.return_stack.append((self.pc, index + 1))
+                self.jump(targets[choice])
+            return
+        match = re.match(r"FOR\s*([A-Za-z][A-Za-z0-9]*\$?)\s*=\s*(.*?)\s*TO\s*(.*?)(?:\s*STEP\s*(.*))?$", text, re.I)
+        if match:
+            name, start, stop, step = match.groups()
+            self.set(name, self.eval(start))
+            self.for_stack.append({"name": self.canon(name), "stop": self.eval(stop),
+                                   "step": self.eval(step) if step else 1.0,
+                                   "pc": self.pc, "index": index})
+            return
+        if upper.startswith("NEXT"):
+            name = text[4:].strip()
+            loop = None
+            loop_index = len(self.for_stack) - 1
+            if name:
+                wanted = self.canon(name)
+                for candidate_index in range(len(self.for_stack) - 1, -1, -1):
+                    if self.for_stack[candidate_index]["name"] == wanted:
+                        loop_index = candidate_index
+                        loop = self.for_stack[candidate_index]
+                        break
+                if loop is not None:
+                    # NEXT X may legally leave an inner FOR Y loop when the
+                    # body branches directly to the outer NEXT.
+                    del self.for_stack[loop_index + 1:]
+            elif self.for_stack:
+                loop = self.for_stack[-1]
+            if loop:
+                value = self.number(self.get(loop["name"])) + self.number(loop["step"])
+                self.set(loop["name"], value)
+                keep = value <= loop["stop"] if loop["step"] >= 0 else value >= loop["stop"]
+                if keep:
+                    self.pc = loop["pc"]
+                    self.resume_index = int(loop["index"]) + 1
+                else:
+                    self.for_stack.pop()
+            return
+        if upper.startswith("GOTO"):
+            self.jump(int(self.number(self.eval(text[4:].strip()))))
+            return
+        if upper.startswith("GOSUB"):
+            self.return_stack.append((self.pc, index + 1))
+            self.jump(int(self.number(self.eval(text[5:].strip()))))
+            return
+        if upper == "RETURN":
+            self.pc, self.resume_index = self.return_stack.pop()
+            self.returning = True
+            return
+        if upper in ("END", "STOP"):
+            self.stopped = True
+            return
+        if upper.startswith("DIM"):
+            for item in split_csv(text[3:].strip()):
+                name, dimensions = item.split("(", 1)
+                dims = tuple(int(self.number(self.eval(x))) + 1 for x in dimensions.rstrip(")").split(","))
+                self.array_dims[self.canon(name)] = dims
+                self.arrays[self.canon(name)] = {}
+            return
+        if upper.startswith("READ"):
+            for name in split_csv(text[4:].strip()):
+                self.set(name, self.data[self.data_pos])
+                self.data_pos += 1
+            return
+        if upper.startswith("RESTORE"):
+            self.data_pos = 0
+            return
+        if upper.startswith("DATA"):
+            return
+        if upper.startswith("DEF"):
+            match = re.match(r"DEF\s+FN([A-Z][A-Z0-9]*)\s*\(\s*([A-Z][A-Z0-9]*)\s*\)\s*=\s*(.*)", text, re.I)
+            if not match:
+                raise SyntaxError(text)
+            self.functions["FN" + match.group(1).upper()] = (match.group(2), match.group(3))
+            return
+        if upper.startswith("PRINT") or upper.startswith("?"):
+            self.print_statement(text[5:] if upper.startswith("PRINT") else text[1:])
+            return
+        if upper.startswith("INPUT"):
+            self.input_statement(text[5:].strip())
+            return
+        if upper.startswith("LET"):
+            text = text[3:].strip()
+        if "=" in text:
+            left, right = text.split("=", 1)
+            left = left.strip()
+            array = re.match(r"([A-Za-z][A-Za-z0-9]*\$?)\((.*)\)$", left)
+            value = self.eval(right)
+            if array:
+                name, indexes = array.groups()
+                key = self.canon(name)
+                coords = tuple(int(self.number(self.eval(x))) for x in indexes.split(","))
+                self.arrays.setdefault(key, {})[coords] = value
+            else:
+                self.set(left, value)
+            return
+        raise SyntaxError("cannot execute: %s" % statement)
+
+    def print_statement(self, text: str):
+        """Implement PRINT while preserving terminal spacing and line state.
+
+        The output callback receives the exact text BASIC would emit.  In
+        particular, a final semicolon suppresses the newline; callers must not
+        replace the callback with Python's ``print`` unless they intentionally
+        want to lose that distinction.
+        """
+        if text.upper().startswith("USING"):
+            text = text[5:].lstrip()
+        pieces, start, quoted, depth = [], 0, False, 0
+        for i, char in enumerate(text):
+            if char == '"':
+                quoted = not quoted
+            elif not quoted and char == "(":
+                depth += 1
+            elif not quoted and char == ")":
+                depth -= 1
+            elif not quoted and depth == 0 and char in ";,":
+                pieces.extend((text[start:i], char))
+                start = i + 1
+        pieces.append(text[start:])
+        output, newline = "", True
+        for piece in pieces:
+            if piece == ";":
+                newline = False
+            elif piece == ",":
+                output += " " * (14 - len(output) % 14)
+                newline = False
+            elif piece.strip():
+                try:
+                    value = self.eval(piece.strip())
+                except Exception as error:
+                    raise SyntaxError("PRINT expression %r" % piece.strip()) from error
+                output += self.format_print_value(value)
+                newline = True
+        self.output(output + ("" if not newline else "\n"))
+
+    @staticmethod
+    def format_print_value(value) -> str:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            number = int(value) if isinstance(value, float) and value.is_integer() else value
+            return (" " if number >= 0 else "") + str(number) + " "
+        return str(value)
+
+    def input_statement(self, text: str):
+        """Read one or more values using Microsoft BASIC retry semantics.
+
+        Conversion and assignment are deliberately separate.  A malformed
+        response must not leave the first variables changed before BASIC asks
+        the user to retry the complete input line.
+        """
+        prompt_text = ""
+        text = text.strip()
+        if text.startswith('"'):
+            end = text.find('"', 1)
+            if end < 0:
+                raise SyntaxError("unterminated INPUT prompt")
+            prompt_text = text[1:end]
+            text = text[end + 1:].lstrip(" ;,")
+        else:
+            text = text.lstrip(";")
+        names = split_csv(text)
+        if not names or any(not name for name in names):
+            raise SyntaxError("missing INPUT variable")
+        prompt = prompt_text + "? "
+        continuation_prompt = prompt_text + "?? "
+        while True:
+            raw_values = []
+            current_prompt = prompt
+            try:
+                while len(raw_values) < len(names):
+                    response = self.input(current_prompt)
+                    if response.strip():
+                        values = split_csv(response)
+                    elif names[len(raw_values)].strip().endswith("$"):
+                        values = [""]
+                    else:
+                        values = []
+                    raw_values.extend(values)
+                    if len(raw_values) < len(names):
+                        current_prompt = continuation_prompt
+                if len(raw_values) > len(names):
+                    raise ValueError("too many values")
+                converted = [
+                    self.parse_input_value(name, value)
+                    for name, value in zip(names, raw_values)
+                ]
+                for name, value in zip(names, converted):
+                    self.assign_input_value(name, value)
+                return
+            except (ValueError, TypeError):
+                self.output("?Redo from start")
+
+    def parse_input_value(self, name: str, value: str):
+        value = value.strip()
+        if name.strip().endswith("$"):
+            if len(value) >= 2 and value[0] == value[-1] == '"':
+                return value[1:-1]
+            return value
+        return self.number(value)
+
+    def assign_input_value(self, name: str, value):
+        array = re.match(r"([A-Za-z][A-Za-z0-9]*\$?)\((.*)\)$", name.strip())
+        if not array:
+            self.set(name.strip(), value)
+            return
+        variable, indexes = array.groups()
+        key = self.canon(variable)
+        coords = tuple(int(self.number(self.eval(item)))
+                      for item in split_csv(indexes))
+        self.arrays.setdefault(key, {})[coords] = value
+
+
+def diagnostics() -> None:
+    out: list[str] = []
+    runtime = BasicRuntime(out.append, lambda _: "1")
+    assert runtime.eval("1+2*3") == 7
+    runtime.set("SCORE", 42)
+    assert runtime.get("SC") == 42
+    runtime.load("10 ON 2 GOTO 20,30\n20 END\n30 A=7:END")
+    runtime.run()
+    assert runtime.get("A") == 7
+    runtime.set("Q$", "ABCDE")
+    runtime.set("J", 2)
+    assert runtime.call("MID$", ["ABCDE", 2, 2]) == "BC"
+    assert runtime.eval("MID$(Q$,J,3)") == "BCD"
+    runtime.load("10 DEF FNA(X)=X^2+1\n20 A=FNA(3):END")
+    runtime.run()
+    assert runtime.get("A") == 10
+    assert runtime.call("LEFT$", ["ABCDE", 2]) == "AB"
+    print("basic.py diagnostics: OK")
+
+
+def repl() -> None:
+    runtime = BasicRuntime()
+    source = ""
+    while True:
+        try:
+            line = input("READY. ")
+        except EOFError:
+            return
+        command = line.strip().upper()
+        if command == "EXIT":
+            return
+        if command == "NEW":
+            source = ""
+            continue
+        if command == "LIST":
+            print(source, end="")
+            continue
+        if command.startswith("LOAD "):
+            with open(line[5:].strip(), encoding="utf-8") as handle:
+                source = handle.read()
+            continue
+        if command == "RUN":
+            runtime.load(source)
+            runtime.run()
+            continue
+        if command == "CONTINUE":
+            runtime.continue_run()
+            print(runtime.pause_reason or "program stopped")
+            continue
+        if command == "STEP":
+            runtime.step()
+            print(runtime.pause_reason or "program stopped")
+            print(runtime.debug_where())
+            continue
+        if command.startswith("BREAK"):
+            argument = line[5:].strip()
+            if not argument:
+                print("Breakpoints: %s" % sorted(runtime.breakpoints))
+            elif argument.upper() == "CLEAR":
+                runtime.breakpoints.clear()
+                print("Breakpoints cleared")
+            else:
+                runtime.breakpoints.add(int(argument))
+                print("Breakpoint set at %s" % argument)
+            continue
+        if command == "WHERE":
+            print(runtime.debug_where())
+            continue
+        if command == "VARS":
+            print(runtime.debug_vars())
+            continue
+        if command == "ARRAYS":
+            print(runtime.debug_arrays())
+            continue
+        if command == "DATA":
+            print(runtime.debug_data())
+            continue
+        if command == "AST":
+            print(runtime.debug_ast())
+            continue
+        if command.startswith("LIST"):
+            argument = line[4:].strip()
+            print(runtime.debug_list(int(argument) if argument else None))
+            continue
+        if re.match(r"^\d+", line):
+            source += line + "\n"
+        else:
+            runtime.execute(line, 0, 0)
+
+
+DEBUG_HELP = """Commands:
+  STEP             execute one statement
+  CONTINUE         resume until a breakpoint or stop
+  BREAK [line]     set/list a line breakpoint
+  BREAK CLEAR      clear all breakpoints
+  WHERE            show current location and stacks
+  VARS             show scalar variables
+  ARRAYS           show arrays
+  DATA             show DATA values and READ pointer
+  SET target = expr set a scalar, array element, or DATA(n) value
+  AST              show the current statement AST
+  LIST [line]      show nearby source
+  RESTART          reload and pause before the first statement
+  HELP             show this help
+  QUIT             leave the debugger
+"""
+
+
+def debug_cli(path: str, input_func: Callable[[str], str] = input,
+              output: Callable[[str], None] = print) -> None:
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    runtime_output = write_stdout if output is print else output
+    runtime = BasicRuntime(output=runtime_output, input_func=input_func)
+
+    def restart() -> None:
+        runtime.load(source)
+        runtime.paused = True
+        runtime.pause_reason = "loaded; paused before first statement"
+
+    restart()
+    output("Loaded %s" % path)
+    output(runtime.pause_reason)
+    while True:
+        try:
+            line = input_func("DEBUG> ")
+        except EOFError:
+            output("debugger exited")
+            return
+        command = line.strip().upper()
+        if command in ("QUIT", "EXIT"):
+            return
+        if command == "HELP":
+            output(DEBUG_HELP.rstrip())
+        elif command == "STEP":
+            runtime.step()
+            output(runtime.pause_reason or "program stopped")
+            output(runtime.debug_where())
+        elif command == "CONTINUE":
+            runtime.continue_run()
+            output(runtime.pause_reason or "program stopped")
+            output(runtime.debug_where())
+        elif command.startswith("BREAK"):
+            argument = line[5:].strip()
+            if not argument:
+                output("Breakpoints: %s" % sorted(runtime.breakpoints))
+            elif argument.upper() == "CLEAR":
+                runtime.breakpoints.clear()
+                output("Breakpoints cleared")
+            else:
+                runtime.breakpoints.add(int(argument))
+                output("Breakpoint set at %s" % argument)
+        elif command == "WHERE":
+            output(runtime.debug_where())
+        elif command == "VARS":
+            output(runtime.debug_vars())
+        elif command == "ARRAYS":
+            output(runtime.debug_arrays())
+        elif command == "DATA":
+            output(runtime.debug_data())
+        elif command.startswith("SET"):
+            assignment = line[3:].strip()
+            if "=" not in assignment:
+                output("SET error: expected target = expression")
+            else:
+                target, expression = assignment.split("=", 1)
+                try:
+                    output(runtime.debug_set(target, expression))
+                except (IndexError, NameError, SyntaxError, ValueError) as error:
+                    output("SET error: %s" % error)
+        elif command == "AST":
+            output(runtime.debug_ast())
+        elif command.startswith("LIST"):
+            argument = line[4:].strip()
+            output(runtime.debug_list(int(argument) if argument else None))
+        elif command == "RESTART":
+            restart()
+            output(runtime.pause_reason)
+        else:
+            output("Unknown debugger command. Type HELP.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run classic Microsoft BASIC")
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--test", action="store_true")
+    parser.add_argument("--debug", metavar="FILE")
+    args = parser.parse_args(argv)
+    if args.test:
+        diagnostics()
+        return 0
+    if args.debug:
+        debug_cli(args.debug)
+        return 0
+    if not args.file:
+        repl()
+        return 0
+    with open(args.file, encoding="utf-8") as handle:
+        runtime = BasicRuntime()
+        runtime.load(handle.read())
+        runtime.run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

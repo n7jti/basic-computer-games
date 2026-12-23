@@ -1,0 +1,145 @@
+# Classic BASIC Games
+
+This repository collects David H. Ahl's classic computer games, beginning
+with **Super Star Trek** and **Mastermind**, together with faithful BASIC listings, source
+provenance, and scans organized by game.
+
+## Status
+
+The first game source is in
+[`games/super-star-trek/source/superstartrek.bas`](games/super-star-trek/source/superstartrek.bas).
+The linked upstream listing is retained as
+`superstartrek.upstream.bas` so changes can be audited. The scan location is
+[`games/super-star-trek/scan/`](games/super-star-trek/scan/), including the
+uploaded `scan.pdf`. The Mastermind scan is likewise available under
+[`games/mastermind/scan/`](games/mastermind/scan/) as `scan.pdf`.
+
+Mastermind is in
+[`games/mastermind/source/mastermind.bas`](games/mastermind/source/mastermind.bas)
+with its upstream copy and comparison note alongside it.
+
+## Public-domain and source references
+
+David H. Ahl dedicated the 1978 *BASIC Computer Games: Microcomputer Edition*
+to the public domain in 2022. See the
+[Internet Archive announcement and scan record](https://archive.org/details/basic-computer-games-microcomputer-edition)
+and the [David H. Ahl public-domain notice](https://www.davidhahl.com/).
+The game listing used here is also compared with
+[coding-horror/basic-computer-games, Super Star Trek](https://github.com/coding-horror/basic-computer-games/blob/main/84_Super_Star_Trek/superstartrek.bas).
+Historical attribution and original author notices in the BASIC listing are
+preserved.
+
+## Running BASIC
+
+The interpreter uses only the Python 3 standard library:
+
+```text
+python interpreter/basic.py --test
+python interpreter/basic.py games/super-star-trek/source/superstartrek.bas
+python interpreter/basic.py games/mastermind/source/mastermind.bas
+python interpreter/basic.py --debug games/mastermind/source/mastermind.bas
+python interpreter/basic.py
+```
+
+The interactive mode supports `RUN`, `LIST`, `LOAD`, `NEW`, and `EXIT`.
+Compatibility is being expanded incrementally; see
+[`interpreter/basic.py`](interpreter/basic.py) and the game's comparison notes.
+Durable context for future AI-assisted development is in
+[`AI/`](AI/README.md).
+
+`INPUT` follows the Microsoft BASIC behavior used by these listings: a prompt
+is followed by `? ` (one space), multiple variables accept comma-separated
+values, blank input is valid for string variables, and invalid or incomplete
+input is retried without partially assigning variables. For example,
+`INPUT"COMMAND";A$` displays `COMMAND? `. BASIC dialects differ on some
+semicolon conventions; this interpreter prioritizes the 1978 Microsoft game
+behavior.
+
+## Tests, coverage, and requirements
+
+Run the complete test suite and interpreter diagnostics locally:
+
+```text
+python interpreter/basic.py --test
+python -m unittest discover -s tests -v
+```
+
+With `coverage` installed, generate the same report formats used by CI:
+
+```text
+python -m coverage run -m unittest discover -s tests
+python -m coverage report
+python -m coverage xml
+python -m coverage html
+```
+
+The XML report is `coverage.xml`; the browsable report is under
+`coverage_html/`. Coverage is currently report-only. Intended interpreter
+behavior and test traceability are maintained in
+[`docs/requirements.md`](docs/requirements.md); add a requirement and a
+linked regression test when a new compatibility problem is found.
+
+### Debugging a BASIC program
+
+The REPL also includes a project debugger. It is not a historical
+vendor-standard command language; it uses familiar debugger conventions plus
+BASIC-specific inspection:
+
+```text
+BREAK 2060   # set a line breakpoint
+RUN
+WHERE       # current line, statement, and stacks
+VARS        # scalar variables
+ARRAYS      # array dimensions and populated values
+DATA        # DATA values and READ pointer
+SET A = 42  # edit a scalar using a BASIC expression
+SET Q(1) = 2
+SET DATA(1) = "GREEN"
+AST         # AST for the current statement
+LIST        # nearby source lines
+STEP        # execute one statement
+CONTINUE    # resume execution
+BREAK       # list breakpoints
+BREAK CLEAR
+```
+
+Breakpoints use BASIC line numbers. `STEP` preserves the interpreter's
+FOR/NEXT, GOSUB/RETURN, and DATA state, making it useful for investigating a
+game that diverges or crashes. While paused, `SET target = expression` edits
+scalar variables, array elements, or one-based `DATA(n)` values; the expression
+is evaluated by the BASIC runtime and invalid edits are rejected.
+
+To debug a file directly, use `--debug`; the session starts paused before the
+first statement:
+
+```text
+python interpreter/basic.py --debug games/mastermind/source/mastermind.bas
+```
+
+## Planning a change
+
+When using GitHub Copilot CLI, start an implementation plan with:
+
+```text
+/plan Add the next BASIC game from <source URL> and verify it runs
+```
+
+Describe the desired outcome, relevant source URLs or files, compatibility
+requirements, and how you want the result verified. Review the proposed scope,
+file changes, and validation steps before approving implementation. You can
+also start the CLI in plan mode with `copilot --plan`, or switch modes during
+an interactive session with `Shift+Tab`.
+
+For this repository, a useful plan should usually cover:
+
+1. The game's `source/`, `scan/`, and `tests/` locations.
+2. Upstream source provenance and any comparison against a book scan.
+3. Interpreter features the game requires.
+4. A deterministic scripted playthrough or other concrete verification.
+
+## Adding a game
+
+Create `games/<game-name>/source/`, `games/<game-name>/scan/`, and
+`games/<game-name>/tests/`. Keep the original listing, an upstream copy when
+available, and a short provenance/difference report together. Each scan belongs
+to its game directory.

@@ -1,0 +1,73 @@
+# BASIC Interpreter Requirements
+
+This is the living requirements baseline for the interpreter. Requirements
+describe the intended ANSI Minimal BASIC plus Microsoft BASIC-80 behavior
+needed by the games in this repository. `Implemented` means covered by current
+tests; `Partial` means some behavior exists but important cases remain; and
+`Planned` means the requirement is documented but not yet implemented.
+
+When a defect or new compatibility rule is found:
+
+1. Add or refine a requirement here.
+2. Add a focused regression test linked to its requirement ID.
+3. Run the complete test and coverage workflow.
+
+## Traceability
+
+| ID | Requirement | Status | Tests |
+| --- | --- | --- | --- |
+| LEX-001 | Accept line-numbered source with `\n`, `\r\n`, or `\r` line endings. | Implemented | `BasicRuntimeTests` source-loading tests |
+| LEX-002 | Accept multiple statements separated by `:` outside string literals. | Implemented | `test_false_if_skips_remainder_of_line` |
+| LEX-003 | Accept `REM` and apostrophe comments without treating comment punctuation as syntax. | Partial | game execution tests |
+| LEX-004 | Accept compact 1970s forms such as `FORI=1TO8` and `IFX=1THEN100`. | Partial | `test_next_named_outer_loop_discards_inner_loop` |
+| LEX-005 | Preserve strings and punctuation containing colons, commas, and operators. | Implemented | `test_input_quoted_commas_and_array_elements` |
+| EXP-001 | Apply arithmetic precedence for `+`, `-`, `*`, `/`, and `^`. | Implemented | diagnostics, `test_expression_alias_and_strings` |
+| EXP-002 | Support unary plus/minus and parentheses. | Implemented | diagnostics |
+| EXP-003 | Support relational aliases `=`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`. | Implemented | diagnostics |
+| EXP-004 | Support `AND`, `OR`, and `NOT` with Microsoft integer truth values (`-1`/`0`). | Implemented | diagnostics |
+| EXP-005 | Build and expose a deterministic AST for the current expression/statement. | Implemented | debugger tests |
+| VAR-001 | Use default numeric variables and `$`-suffixed string variables. | Implemented | `test_expression_alias_and_strings` |
+| VAR-002 | Treat only the first two variable-name characters as significant. | Implemented | `test_expression_alias_and_strings` |
+| VAR-003 | Initialize unseen numeric variables to `0` and strings to `""`. | Implemented | runtime and INPUT tests |
+| VAR-004 | Support one- and two-dimensional arrays with `DIM`, including indices `0` through the declared bound. | Partial | `test_next_named_outer_loop_discards_inner_loop`, debugger tests |
+| VAR-005 | Reject or clearly report invalid array dimensions and indexes. | Planned | — |
+| CTRL-001 | Implement `GOTO`, `GOSUB`, `RETURN`, `STOP`, and `END`. | Implemented | control-flow and game tests |
+| CTRL-002 | Implement `IF ... THEN` with line-number and inline actions. | Partial | `test_false_if_skips_remainder_of_line` |
+| CTRL-003 | Correctly handle false `IF` branches and colon-separated remainder semantics for the target dialect. | Partial | `test_false_if_skips_remainder_of_line` |
+| CTRL-004 | Implement `ON expr GOTO` and `ON expr GOSUB`. | Implemented | `test_control_flow_and_function` |
+| CTRL-005 | Implement `FOR ... TO ... STEP` and named/unnamed `NEXT`, including nested-loop unwinding used by Mastermind. | Implemented | `test_next_named_outer_loop_discards_inner_loop` |
+| CTRL-006 | Report undefined line targets and invalid control-flow stack operations clearly. | Partial | runtime error context tests |
+| CTRL-007 | A jump from a colon-separated statement starts execution at statement 0 of the target line. | Implemented | `BasicRuntimeTests.test_goto_from_colon_statement_starts_target_line`, `MastermindTests.test_feedback_counts_both_whites_for_reversed_guess` |
+| DATA-001 | Load unquoted and quoted `DATA` values. | Implemented | `test_unquoted_string_data` |
+| DATA-002 | Implement `READ` with a persistent DATA pointer and `RESTORE`. | Implemented | `test_unquoted_string_data`, debugger tests |
+| DATA-003 | Report DATA exhaustion and type mismatches clearly. | Planned | — |
+| IO-001 | Implement `PRINT` expressions, `;`, comma tab zones, `TAB`, and `SPC`. | Partial | `BasicRuntimeTests.test_print_formats_numeric_values_with_microsoft_spacing` |
+| IO-008 | Format numeric `PRINT` values with a leading blank for nonnegative values and a trailing blank; do not pad string values. | Implemented | `test_print_formats_numeric_values_with_microsoft_spacing`, `test_print_keeps_strings_unpadded_and_formats_negative_numbers` |
+| IO-002 | Implement Microsoft BASIC `INPUT` prompt output as `prompt? ` with one trailing space. | Implemented | INPUT edge tests, `MastermindTests` |
+| IO-003 | Support no-prompt INPUT and prompt forms such as `INPUT"COMMAND";A$`. | Implemented | `test_input_prompt_and_multiple_variables` |
+| IO-004 | Support comma-separated multiple numeric/string variables and array elements without partial assignment. | Implemented | INPUT edge tests |
+| IO-005 | Accept blank input for string variables, including “press return” prompts. | Implemented | `test_input_accepts_blank_string`, Mastermind |
+| IO-006 | Retry incomplete input with a continuation prompt and retry excess/type-invalid input with `?Redo from start`. | Implemented | `test_input_retries_extra_and_invalid_values_without_partial_assignment` |
+| IO-007 | Implement `PRINT USING` gracefully. | Partial | — |
+| IO-009 | A trailing `PRINT` semicolon suppresses the newline so a following colon-separated `INPUT` prompt remains on the same terminal line. | Implemented | `test_print_semicolon_preserves_line_for_following_input` |
+| FN-001 | Implement required math functions, including floor behavior for `INT`. | Partial | diagnostics |
+| FN-002 | Implement `RND` repeat, next-value, and reseed semantics. | Partial | game tests |
+| FN-003 | Implement required string functions and slicing behavior. | Implemented | `test_expression_alias_and_strings` |
+| FN-004 | Implement single-line `DEF FN` functions. | Implemented | `test_control_flow_and_function` |
+| RUN-001 | Execute Super Star Trek through startup and representative gameplay paths. | Partial | game smoke execution |
+| RUN-002 | Execute Mastermind through a complete deterministic human/computer round. | Implemented | `MastermindTests.test_complete_one_round` |
+| CLI-001 | Run a `.bas` file with `python interpreter/basic.py FILE`. | Implemented | CLI smoke tests |
+| CLI-002 | Provide BASIC REPL commands `RUN`, `LIST`, `LOAD`, `NEW`, and `EXIT`. | Implemented | CLI tests |
+| CLI-003 | Provide debugger CLI mode with line breakpoints, stepping, inspection, AST, restart, help, and quit. | Implemented | `test_debug_cli_file_session` |
+| DBG-001 | Preserve execution state while stepping through loops, subroutines, and DATA. | Implemented | `test_debug_step_breakpoint_and_inspection` |
+| DBG-002 | While paused, allow `SET target = expression` edits to scalar variables, array elements, and `DATA(n)` values using BASIC expression evaluation; reject invalid edits without partial mutation. | Implemented | `test_debug_set_edits_scalars_arrays_and_data`, `test_debug_set_rejects_invalid_target_without_mutation`, `test_debug_cli_file_session` |
+| PORT-001 | Use only Python 3 standard-library modules at runtime and work on Windows, macOS, and Linux. | Partial | CI on Windows/Ubuntu |
+| TEST-001 | Run all repository tests through one reproducible command in CI. | Implemented | GitHub Actions workflow |
+| TEST-002 | Produce code coverage reports and maintain requirements-to-test traceability. | Implemented | GitHub Actions workflow, this document |
+
+## Coverage interpretation
+
+Coverage is initially report-only. A high line percentage does not prove that
+the BASIC dialect is complete; requirements coverage and end-to-end game
+execution are separate quality signals. Threshold enforcement can be added
+after the baseline and missing requirement areas are understood.

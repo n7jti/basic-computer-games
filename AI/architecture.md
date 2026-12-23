@@ -1,0 +1,48 @@
+# Architecture and Invariants
+
+## Repository layout
+
+- `interpreter/basic.py` is the standard-library-only BASIC runtime, evaluator,
+  debugger, CLI, and REPL.
+- `interpreter/syntax.py` owns statement/value splitting, lexical tokens, AST
+  nodes, and the shared operator-precedence table.
+- `tests/test_basic.py` contains interpreter and debugger regressions.
+- `tests/test_mastermind.py` contains deterministic end-to-end Mastermind
+  playthroughs.
+- `games/<name>/source/` contains runnable and upstream BASIC listings.
+- `games/<name>/scan/` contains the book scan as `scan.pdf`.
+- `docs/requirements.md` is the requirements-to-test traceability baseline.
+
+## Runtime model
+
+`BasicRuntime` stores scalar variables in `vars`, arrays in `arrays` with
+dimensions in `array_dims`, DATA values in `data`, and the READ cursor in
+`data_pos`. Program execution uses `pc` and `current_index`; `resume_index`
+handles FOR/NEXT and RETURN continuation. `return_stack` and `for_stack` must
+remain coherent across jumps.
+
+Variable names are canonicalized to their first two uppercase characters.
+Numeric variables default to `0.0`; `$` variables default to an empty string.
+Array bounds are stored as lengths, so a `DIM A(10)` allocation accepts indexes
+0 through 10.
+
+## Execution invariants
+
+- A jump to a different BASIC line starts at statement index 0.
+- A `PRINT` trailing semicolon suppresses the newline; the default terminal
+  writer must not add one independently.
+- Positive numeric PRINT values have a leading and trailing blank.
+- INPUT prompts use Microsoft-style `? ` with one trailing space.
+- False inline IF branches skip the remaining colon-separated statements.
+- Changes to interpreter behavior require a requirement entry and a focused
+  regression test in `docs/requirements.md`.
+
+## Validation
+
+```text
+python interpreter/basic.py --test
+python -m unittest discover -s tests -v
+```
+
+Coverage is CI-only tooling and is report-only at present. The workflow is
+`.github/workflows/tests.yml` and targets Ubuntu and Windows.

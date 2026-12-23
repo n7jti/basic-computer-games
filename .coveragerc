@@ -1,0 +1,15 @@
+[run]
+source = interpreter
+branch = true
+
+[report]
+omit =
+    interpreter/__init__.py
+    */__pycache__/*
+show_missing = true
+
+[html]
+directory = coverage_html
+
+[xml]
+output = coverage.xml
