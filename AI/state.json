@@ -62,6 +62,7 @@
     "acey_ducey": {
       "path": "ai-player/acey_ducey_player.py",
       "strategy": "exact_probability_half_kelly",
+      "minimum_positive_edge_bet": 1,
       "target_default": 1000,
       "paths": "bundled interpreter and default game are relative to the player location; explicit game paths and Python executables are passed through",
       "delay_default_seconds": 1.0,
@@ -76,7 +77,8 @@
       {
         "issue": 1,
         "url": "https://github.com/n7jti/basic-computer-games/issues/1",
-        "summary": "Acey Ducey AI can livelock at bankroll 1"
+        "summary": "Acey Ducey AI can livelock at bankroll 1",
+        "status": "fixed"
       },
       {
         "issue": 2,

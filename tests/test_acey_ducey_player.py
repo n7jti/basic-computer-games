@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import MagicMock, call, patch
 
 
 MODULE_PATH = os.path.join(
@@ -37,6 +38,57 @@ class AceyDuceyPlayerTests(unittest.TestCase):
         self.assertEqual(
             PLAYER.choose_bet(PLAYER.GameState(1000, 2, 14)), 0
         )
+
+    def test_positive_edge_always_bets_at_least_one_below_target(self):
+        for bankroll in (1, 2, 10, 100):
+            for low in range(2, 14):
+                for high in range(low + 1, 15):
+                    with self.subTest(bankroll=bankroll, low=low, high=high):
+                        bet = PLAYER.choose_bet(
+                            PLAYER.GameState(bankroll, low, high, target=101)
+                        )
+                        if PLAYER.win_probability(low, high) > 0.5:
+                            self.assertGreaterEqual(bet, 1)
+                            self.assertLessEqual(bet, bankroll)
+                        else:
+                            self.assertEqual(bet, 0)
+
+    def test_one_dollar_does_not_bet_when_stopped(self):
+        self.assertEqual(PLAYER.choose_bet(PLAYER.GameState(0, 2, 14)), 0)
+        self.assertEqual(PLAYER.choose_bet(PLAYER.GameState(1, 2, 14, 1)), 0)
+
+    def test_one_dollar_round_can_reach_target_or_go_broke(self):
+        first_hand = (
+            "YOU NOW HAVE 1 DOLLARS.\n"
+            "HERE ARE YOUR NEXT TWO CARDS:\n7\n8\nWHAT IS YOUR BET? "
+            "CHICKEN!!\n"
+            "HERE ARE YOUR NEXT TWO CARDS:\n2\nACE\nWHAT IS YOUR BET? "
+        )
+        endings = (
+            ("3\nYOU WIN!!!\nYOU NOW HAVE 2 DOLLARS.\n"
+             "HERE ARE YOUR NEXT TWO CARDS:\n2\nACE\nWHAT IS YOUR BET? ",
+             [call("0\n"), call("1\n")], "WIN"),
+            ("2\nSORRY, YOU LOSE\nBLEW YOUR WAD\n"
+             "TRY AGAIN (YES OR NO)? ",
+             [call("0\n"), call("1\n"), call("NO\n")], "LOSS"),
+        )
+        for ending, writes, result in endings:
+            with self.subTest(result=result):
+                process = MagicMock()
+                process.stdout = io.StringIO(first_hand + ending)
+                process.stderr = io.StringIO()
+                process.poll.return_value = None
+                process.wait.return_value = 0
+                output = io.StringIO()
+                with patch.object(PLAYER.subprocess, "Popen", return_value=process):
+                    status = PLAYER.run_player(
+                        sys.executable, "game.bas", target=2,
+                        stdout=output, stderr=io.StringIO(),
+                    )
+                self.assertEqual(status, 0)
+                self.assertEqual(process.stdin.write.call_args_list, writes)
+                self.assertIn("WAIT", output.getvalue())
+                self.assertIn(result, output.getvalue())
 
     def test_card_and_output_parsers(self):
         transcript = (

@@ -38,7 +38,9 @@ cards are `low` and `high`, exactly `high - low - 1` of the 13 possible cards
 win. The player computes that probability directly. For an even-money wager,
 the Kelly fraction is `2 * probability - 1`; the implementation uses half
 Kelly to reduce volatility. If the hand has no positive expected value, it
-waits by betting zero.
+waits by betting zero. Otherwise it wagers at least one dollar, even when
+rounding half Kelly down would give zero. This allows a one-dollar bankroll
+to change on a favorable hand, though reaching the target is not guaranteed.
 
 The policy is deliberately a pure function:
 
