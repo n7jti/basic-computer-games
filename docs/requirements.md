@@ -58,6 +58,8 @@ When a defect or new compatibility rule is found:
 | RUN-001 | Execute Super Star Trek through startup and representative gameplay paths. | Partial | game smoke execution |
 | RUN-002 | Execute Mastermind through a complete deterministic human/computer round. | Implemented | `MastermindTests.test_complete_one_round` |
 | RUN-003 | Execute Acey Ducey through deterministic betting, losing, and play-again paths. | Implemented | `AceyDuceyTests.test_deterministic_losing_hand_and_play_again_exit` |
+| AI-001 | Provide a standard-library Acey Ducey player with a pure state-vector decision function, legal bankroll-safe bets, visible subprocess console I/O, target/zero-bankroll stopping, and computer-speed execution. | Implemented | `AceyDuceyPlayerTests` |
+| AI-002 | Print an aligned final Acey Ducey report with per-round cards, bet, result, probability, net expected change, actual change, bankroll progression, and policy reason. | Implemented | `AceyDuceyPlayerTests.test_round_summary_calculates_expected_and_actual_change`, real-player subprocess test |
 | CLI-001 | Run a `.bas` file with `python interpreter/basic.py FILE`. | Implemented | CLI smoke tests |
 | CLI-002 | Provide BASIC REPL commands `RUN`, `LIST`, `LOAD`, `NEW`, and `EXIT`. | Implemented | CLI tests |
 | CLI-003 | Provide debugger CLI mode with line breakpoints, stepping, inspection, AST, restart, help, and quit. | Implemented | `test_debug_cli_file_session` |

@@ -22,6 +22,11 @@ Acey Ducey is in
 [`games/acey-ducey/source/aceyducey.bas`](games/acey-ducey/source/aceyducey.bas)
 with its upstream copy and comparison note alongside it.
 
+The standard-library Acey Ducey AI player is in
+[`ai-player/`](ai-player/README.md). It runs the real BASIC game visibly,
+uses an exact-probability half-Kelly betting policy, and prints a learner
+focused round-by-round report when play ends.
+
 ## Public-domain and source references
 
 David H. Ahl dedicated the 1978 *BASIC Computer Games: Microcomputer Edition*

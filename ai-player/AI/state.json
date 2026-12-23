@@ -1,0 +1,9 @@
+{
+  "player": "acey_ducey_player.py",
+  "strategy": "exact_probability_half_kelly",
+  "target_default": 1000,
+  "pacing": "computer speed; no artificial delay or keyboard controls",
+  "report": "per-round cards, bet, result, probability, expected/actual change, bankrolls, reason",
+  "console": "subprocess with stdin/stdout/stderr forwarding",
+  "status": "initial implementation"
+}

@@ -14,7 +14,7 @@
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 25
+    "last_verified_test_count": 30
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
@@ -56,6 +56,16 @@
       "test_cli_reports_runtime_failure_on_stderr",
       "test_repl_and_debugger_can_be_driven_from_stdin"
     ]
+  },
+  "ai_players": {
+    "acey_ducey": {
+      "path": "ai-player/acey_ducey_player.py",
+      "strategy": "exact_probability_half_kelly",
+      "target_default": 1000,
+      "delay_default_seconds": 1.0,
+      "controls": "+ speeds up, - slows down",
+      "tests": "tests/test_acey_ducey_player.py"
+    }
   },
   "next_steps": [
     "Use the debugger to reproduce new game compatibility defects.",

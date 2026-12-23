@@ -1,0 +1,79 @@
+import importlib.util
+import io
+import os
+import sys
+import unittest
+
+
+MODULE_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)),
+    "ai-player",
+    "acey_ducey_player.py",
+)
+SPEC = importlib.util.spec_from_file_location("acey_ducey_player", MODULE_PATH)
+PLAYER = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = PLAYER
+SPEC.loader.exec_module(PLAYER)
+
+
+class AceyDuceyPlayerTests(unittest.TestCase):
+    def test_probability_and_policy_are_explainable(self):
+        self.assertAlmostEqual(PLAYER.win_probability(3, 13), 9 / 13)
+        state = PLAYER.GameState(100, 3, 13)
+        self.assertEqual(PLAYER.choose_bet(state), 19)
+        self.assertEqual(
+            PLAYER.choose_bet(PLAYER.GameState(100, 7, 8)), 0
+        )
+
+    def test_policy_never_bets_outside_bankroll_or_after_target(self):
+        for bankroll in (0, 1, 10, 100):
+            wager = PLAYER.choose_bet(
+                PLAYER.GameState(bankroll, 2, 14)
+            )
+            self.assertGreaterEqual(wager, 0)
+            self.assertLessEqual(wager, bankroll)
+        self.assertEqual(
+            PLAYER.choose_bet(PLAYER.GameState(1000, 2, 14)), 0
+        )
+
+    def test_card_and_output_parsers(self):
+        transcript = (
+            "YOU NOW HAVE  100  DOLLARS.\n"
+            "HERE ARE YOUR NEXT TWO CARDS: \n"
+            " 3 \nKING\n\nWHAT IS YOUR BET? "
+        )
+        self.assertEqual(PLAYER.parse_hand(transcript), (3, 13))
+        self.assertEqual(PLAYER.parse_bankroll(transcript), 100)
+        self.assertEqual(PLAYER.card_value("queen"), 12)
+
+    def test_round_summary_calculates_expected_and_actual_change(self):
+        state = PLAYER.GameState(100, 3, 13)
+        summary = PLAYER.summarize_round(
+            1, state, 19, "3\nYOU WIN!!!\nYOU NOW HAVE  119  DOLLARS.\n",
+            119,
+        )
+        self.assertEqual(summary.result, "WIN")
+        self.assertAlmostEqual(summary.expected_change, 7.3076923)
+        self.assertEqual(summary.actual_change, 19)
+        self.assertIn("Exp.change", PLAYER.format_report([summary]))
+        self.assertIn("POSITIVE EDGE", PLAYER.format_report([summary]))
+
+    def test_runs_real_game_to_small_target_with_console_streams(self):
+        output = io.StringIO()
+        error = io.StringIO()
+        status = PLAYER.run_player(
+            sys.executable,
+            os.path.join(
+                "games", "acey-ducey", "source", "aceyducey.bas"
+            ),
+            target=101,
+            stdout=output,
+            stderr=error,
+        )
+        self.assertEqual(status, 0)
+        self.assertIn("ACEY DUCEY CARD GAME", output.getvalue())
+        self.assertEqual(error.getvalue(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

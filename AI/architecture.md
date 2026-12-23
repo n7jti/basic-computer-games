@@ -12,6 +12,8 @@
 - `games/<name>/source/` contains runnable and upstream BASIC listings.
 - `games/<name>/scan/` contains the book scan as `scan.pdf`.
 - `docs/requirements.md` is the requirements-to-test traceability baseline.
+- `ai-player/` contains standard-library AI players that drive real BASIC
+  games through subprocess console boundaries.
 
 ## Runtime model
 
@@ -50,6 +52,14 @@ Normal interaction stays on stdout; diagnostics and failures use stderr.
 nonzero for file/load/runtime failures. Keep this separation intact because it
 is required for shell piping, redirection, transcript capture, and wrapper
 processes that let an AI drive a game while a human observes it.
+
+## AI player pattern
+
+An AI player should keep its policy separate from its console bridge. Use an
+immutable state vector and a pure next-move function for decisions; use a
+subprocess bridge when verifying that the real game remains observable through
+stdin/stdout/stderr. For Acey Ducey, exact probability and half-Kelly betting
+are preferred over trained weights because the distribution is explicit.
 
 ## Validation
 
