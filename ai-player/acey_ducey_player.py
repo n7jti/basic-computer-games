@@ -78,8 +78,8 @@ def choose_bet(state: GameState) -> int:
 
     For an even-money wager, the full Kelly fraction is ``2p - 1``.  We use
     half Kelly to reduce volatility while still increasing the bankroll when
-    the hand has positive expected value.  A non-positive edge means the
-    rational action is to bet zero and wait for another hand.
+    the hand has positive expected value.  A positive edge wagers at least
+    one dollar; a non-positive edge means betting zero and waiting.
     """
     if state.bankroll <= 0 or state.bankroll >= state.target:
         return 0
@@ -88,7 +88,7 @@ def choose_bet(state: GameState) -> int:
     if edge <= 0:
         return 0
     wager = int(state.bankroll * edge * 0.5)
-    return max(0, min(wager, state.bankroll))
+    return max(1, min(wager, state.bankroll))
 
 
 def card_value(text: str) -> int | None:
