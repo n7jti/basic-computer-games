@@ -167,6 +167,53 @@ class BasicRuntimeTests(unittest.TestCase):
         self.assertEqual(runtime.arrays["G$"][(1,)], "B")
         self.assertEqual(runtime.arrays["G$"][(2,)], "W")
 
+    def test_array_access_rejects_invalid_indexes_and_undeclared_arrays(self):
+        cases = [
+            ("", "A(0)", NameError),
+            ("DIM A(2)", "A(100)", IndexError),
+            ("DIM A(2)", "A(-1)", IndexError),
+            ("DIM A(2)", "A(1.5)", IndexError),
+            ("DIM A(2)", "A(0,1)", IndexError),
+            ("DIM A(2,3)", "A(1)", IndexError),
+            ("DIM A(2,3)", "A(1,4)", IndexError),
+        ]
+        for declaration, target, error in cases:
+            for statement in (target + "=7", "X=" + target):
+                with self.subTest(declaration=declaration, statement=statement):
+                    runtime = BasicRuntime()
+                    runtime.load("10 " + (declaration + ":" if declaration else "") +
+                                 statement + ":END")
+                    with self.assertRaises(RuntimeError) as raised:
+                        runtime.run()
+                    self.assertIsInstance(raised.exception.__cause__, error)
+                    self.assertNotIn((100,), runtime.arrays.get("A", {}))
+
+    def test_array_access_valid_boundaries_defaults_and_expressions(self):
+        runtime = BasicRuntime()
+        runtime.load('10 DIM A(2,3),B(2),S$(2)\n'
+                     '20 B(0)=1:A(B(0),3)=7:S$(2)="OK"\n'
+                     '30 X=A(1,3):Y=A(0,0):Z$=S$(0):W$=S$(2)\n'
+                     '40 Q=ABS(-2):END')
+        runtime.run()
+        self.assertEqual(runtime.get("X"), 7.0)
+        self.assertEqual(runtime.get("Y"), 0.0)
+        self.assertEqual(runtime.get("Z$"), "")
+        self.assertEqual(runtime.get("W$"), "OK")
+        self.assertEqual(runtime.get("Q"), 2.0)
+
+    def test_input_and_debug_set_validate_array_indexes(self):
+        runtime = BasicRuntime(input_func=lambda _: "7")
+        runtime.load("10 DIM A(2):INPUT A(3):END")
+        with self.assertRaises(RuntimeError) as raised:
+            runtime.run()
+        self.assertIsInstance(raised.exception.__cause__, IndexError)
+        self.assertEqual(runtime.arrays["A"], {})
+        for target in ("A(-1)", "A(1.5)", "A(0,1)", "B(0)"):
+            with self.subTest(target=target):
+                with self.assertRaises((IndexError, NameError)):
+                    runtime.debug_set(target, "7")
+        self.assertEqual(runtime.arrays["A"], {})
+
     def test_debug_step_breakpoint_and_inspection(self):
         runtime = BasicRuntime()
         runtime.load("10 DIM A(2):A(1)=7\n20 DATA RED,BLUE\n30 READ X$:END")
