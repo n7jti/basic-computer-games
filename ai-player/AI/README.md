@@ -18,3 +18,8 @@ When debugging, test the pure functions first. Then run with a small target
 and capture stdout/stderr separately. The final report is generated from the
 child BASIC transcript, so verify that the child process remains the source of
 the visible cards, outcomes, and bankroll changes.
+
+The bundled interpreter and default game paths are anchored to the player's
+location. Preserve explicitly supplied Python executables and game paths;
+relative game paths are resolved by the caller's working directory. Exercise
+the CLI from outside the repository when changing path handling (AI-003).

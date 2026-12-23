@@ -30,6 +30,7 @@ CARD_NAMES = {"JACK": 11, "QUEEN": 12, "KING": 13, "ACE": 14}
 CARD_LABELS = {value: name for name, value in CARD_NAMES.items()}
 BETTING_PROMPT = "WHAT IS YOUR BET? "
 REPLAY_PROMPT = "TRY AGAIN (YES OR NO)? "
+REPOSITORY_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 
 
 @dataclass(frozen=True)
@@ -228,7 +229,8 @@ def run_player(
         raise ValueError("target must be positive")
 
     command = [
-        interpreter, os.path.join("interpreter", "basic.py"), game
+        interpreter, os.path.join(REPOSITORY_ROOT, "interpreter", "basic.py"),
+        game,
     ]
     process = subprocess.Popen(
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -306,7 +308,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--interpreter", default=sys.executable)
     parser.add_argument(
         "--game",
-        default=os.path.join("games", "acey-ducey", "source", "aceyducey.bas"),
+        default=os.path.join(
+            REPOSITORY_ROOT, "games", "acey-ducey", "source", "aceyducey.bas"
+        ),
     )
     parser.add_argument("--target", type=int, default=1000)
     args = parser.parse_args(argv)

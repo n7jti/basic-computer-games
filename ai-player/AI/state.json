@@ -6,5 +6,6 @@
   "pacing": "computer speed; no artificial delay or keyboard controls",
   "report": "per-round cards, bet, result, probability, expected/actual change, bankrolls, reason",
   "console": "subprocess with stdin/stdout/stderr forwarding",
+  "paths": "bundled interpreter and default game are relative to the player location; explicit game paths and Python executables are passed through",
   "status": "initial implementation"
 }

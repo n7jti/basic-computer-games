@@ -28,6 +28,10 @@ GOSUB stack, and FOR stack. `ARRAYS` shows dimensions and populated values.
 `DATA` shows the DATA list and READ pointer. `AST` shows the current statement
 representation.
 
+`RESTART` reloads the original source and pauses before its first statement.
+It clears execution state and debugger edits to DATA while retaining
+breakpoints. `STEP` and `CONTINUE` preserve state instead.
+
 ## Editing state
 
 While paused, use:

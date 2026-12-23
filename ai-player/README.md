@@ -13,6 +13,12 @@ From the repository root:
 python ai-player/acey_ducey_player.py
 ```
 
+The script can also be invoked by its path from another working directory.
+The bundled interpreter and default game are located relative to the script,
+not the caller's working directory. An explicit `--game` path is used as
+provided (relative paths are relative to the caller); `--interpreter` selects
+the Python executable as usual.
+
 The player runs at computer speed and leaves the complete game transcript
 visible. It stops when the bankroll reaches 1000 dollars or reaches zero. It
 never sends a negative bet or a bet larger than the displayed bankroll.
@@ -22,6 +28,7 @@ Useful options:
 ```text
 python ai-player/acey_ducey_player.py --target 250
 python ai-player/acey_ducey_player.py --interpreter python
+python ai-player/acey_ducey_player.py --game path/to/game.bas
 ```
 
 ## How the policy works
