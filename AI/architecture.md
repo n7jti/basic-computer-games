@@ -61,6 +61,17 @@ subprocess bridge when verifying that the real game remains observable through
 stdin/stdout/stderr. For Acey Ducey, exact probability and half-Kelly betting
 are preferred over trained weights because the distribution is explicit.
 
+## Latest Python review
+
+The deep review of all Python files at commit `3342b6f` found five verified
+actionable issues. They are tracked as
+[#1](https://github.com/n7jti/basic-computer-games/issues/1),
+[#2](https://github.com/n7jti/basic-computer-games/issues/2),
+[#3](https://github.com/n7jti/basic-computer-games/issues/3),
+[#4](https://github.com/n7jti/basic-computer-games/issues/4), and
+[#5](https://github.com/n7jti/basic-computer-games/issues/5). Fixes should add
+focused regressions and preserve the existing console and game contracts.
+
 ## Validation
 
 ```text

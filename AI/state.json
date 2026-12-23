@@ -67,6 +67,37 @@
       "tests": "tests/test_acey_ducey_player.py"
     }
   },
+  "deep_python_review": {
+    "status": "complete",
+    "reviewed_commit": "3342b6f",
+    "findings": [
+      {
+        "issue": 1,
+        "url": "https://github.com/n7jti/basic-computer-games/issues/1",
+        "summary": "Acey Ducey AI can livelock at bankroll 1"
+      },
+      {
+        "issue": 2,
+        "url": "https://github.com/n7jti/basic-computer-games/issues/2",
+        "summary": "Acey Ducey AI uses repository-relative paths"
+      },
+      {
+        "issue": 3,
+        "url": "https://github.com/n7jti/basic-computer-games/issues/3",
+        "summary": "BasicRuntime.load does not reset execution state"
+      },
+      {
+        "issue": 4,
+        "url": "https://github.com/n7jti/basic-computer-games/issues/4",
+        "summary": "PRINT TAB does not use the current output column"
+      },
+      {
+        "issue": 5,
+        "url": "https://github.com/n7jti/basic-computer-games/issues/5",
+        "summary": "Program array accesses ignore DIM bounds"
+      }
+    ]
+  },
   "next_steps": [
     "Use the debugger to reproduce new game compatibility defects.",
     "Add a requirement and focused regression test for each confirmed defect.",
