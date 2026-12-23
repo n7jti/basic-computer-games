@@ -159,6 +159,8 @@ class BasicRuntime:
         self.data_pos = 0
         self.functions: dict[str, tuple[str, str]] = {}
         self.last_random = 0.5
+        self.print_column = 0
+        self.pending_print_column: int | None = None
         self.pc = 0
         self.return_stack: list[tuple[int, int]] = []
         self.for_stack: list[dict[str, object]] = []
@@ -266,7 +268,11 @@ class BasicRuntime:
                 return self.last_random
             self.last_random = self.rng.random()
             return self.last_random
-        if name == "TAB" or name == "SPC":
+        if name == "TAB":
+            column = (self.print_column if self.pending_print_column is None
+                      else self.pending_print_column)
+            return " " * max(0, int(self.number(args[0])) - column)
+        if name == "SPC":
             return " " * max(0, int(self.number(args[0])))
         return self.get_array(name, args)
 
@@ -614,21 +620,35 @@ class BasicRuntime:
                 pieces.extend((text[start:i], char))
                 start = i + 1
         pieces.append(text[start:])
-        output, newline = "", True
-        for piece in pieces:
-            if piece == ";":
-                newline = False
-            elif piece == ",":
-                output += " " * (14 - len(output) % 14)
-                newline = False
-            elif piece.strip():
-                try:
-                    value = self.eval(piece.strip())
-                except Exception as error:
-                    raise SyntaxError("PRINT expression %r" % piece.strip()) from error
-                output += self.format_print_value(value)
-                newline = True
-        self.output(output + ("" if not newline else "\n"))
+        output, newline, column = "", True, self.print_column
+        try:
+            for piece in pieces:
+                part = ""
+                if piece == ";":
+                    newline = False
+                elif piece == ",":
+                    part = " " * (14 - column % 14)
+                    newline = False
+                elif piece.strip():
+                    self.pending_print_column = column
+                    try:
+                        value = self.eval(piece.strip())
+                    except Exception as error:
+                        raise SyntaxError("PRINT expression %r" % piece.strip()) from error
+                    part = self.format_print_value(value)
+                    newline = True
+                output += part
+                column = self.column_after(column, part)
+        finally:
+            self.pending_print_column = None
+        output += "" if not newline else "\n"
+        self.output(output)
+        self.print_column = self.column_after(column, "" if not newline else "\n")
+
+    @staticmethod
+    def column_after(column: int, text: str) -> int:
+        lines = re.split(r"[\r\n]", text)
+        return len(lines[-1]) if len(lines) > 1 else column + len(text)
 
     @staticmethod
     def format_print_value(value) -> str:
@@ -665,6 +685,7 @@ class BasicRuntime:
             try:
                 while len(raw_values) < len(names):
                     response = self.input(current_prompt)
+                    self.print_column = 0
                     if response.strip():
                         values = split_csv(response)
                     elif names[len(raw_values)].strip().split("(", 1)[0].rstrip().endswith("$"):
@@ -682,6 +703,7 @@ class BasicRuntime:
                 ]
             except (ValueError, TypeError):
                 self.output("?Redo from start")
+                self.print_column = self.column_after(self.print_column, "?Redo from start")
                 continue
             targets = [self.array_target(name) for name in names]
             for name, target, value in zip(names, targets, converted):

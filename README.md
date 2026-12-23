@@ -64,6 +64,11 @@ input is retried without partially assigning variables. For example,
 semicolon conventions; this interpreter prioritizes the 1978 Microsoft game
 behavior.
 
+`PRINT TAB(n)` pads to output column `n`, counting from zero; it adds no
+spaces when output has already reached or passed that column. `SPC(n)` instead
+adds `n` spaces. Continued `PRINT` statements share the current column until a
+line ending or completed `INPUT`.
+
 Console integration is explicit and automation-friendly. Direct execution,
 the REPL, and the debugger read commands or BASIC input from standard input
 and write normal interaction to standard output; diagnostics, load failures,

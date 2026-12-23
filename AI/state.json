@@ -94,7 +94,9 @@
       {
         "issue": 4,
         "url": "https://github.com/n7jti/basic-computer-games/issues/4",
-        "summary": "PRINT TAB does not use the current output column"
+        "summary": "PRINT TAB does not use the current output column",
+        "status": "fixed",
+        "requirement": "IO-011"
       },
       {
         "issue": 5,

@@ -43,6 +43,10 @@ Unassigned valid numeric and string elements default to `0.0` and `""`.
 - A `PRINT` trailing semicolon suppresses the newline; the default terminal
   writer must not add one independently.
 - Positive numeric PRINT values have a leading and trailing blank.
+- PRINT tracks the current zero-based column across continued statements:
+  `TAB(n)` pads to that absolute column without moving backward, `SPC(n)`
+  adds relative spaces, and comma zones use the same column. Carriage return,
+  newline, and completed INPUT reset it; failed buffered PRINTs do not change it.
 - INPUT prompts use Microsoft-style `? ` with one trailing space.
 - False inline IF branches skip the remaining colon-separated statements.
 - Changes to interpreter behavior require a requirement entry and a focused
