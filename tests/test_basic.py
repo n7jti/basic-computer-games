@@ -57,6 +57,49 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(output, ["A-2 BC\n"])
 
+    def test_print_tab_positions_from_current_column(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load('10 PRINT 1;TAB(5);1:END')
+        runtime.run()
+        self.assertEqual(output, [" 1   1 \n"])
+
+    def test_print_tab_repeated_and_past_target_and_spc_relative(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load('10 PRINT "A";TAB(4);"B";TAB(4);TAB(2);SPC(2);"C":END')
+        runtime.run()
+        self.assertEqual(output, ["A   B  C\n"])
+
+    def test_print_column_across_statements_commas_and_line_resets(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load(
+            '10 PRINT "AB";:PRINT TAB(5);"C";:PRINT ,;TAB(16);"D"\n'
+            '20 PRINT TAB(2);"E";CHR$(10);"F";TAB(3);"G"\n'
+            '30 PRINT "H";CHR$(13);"I";TAB(3);"J":END'
+        )
+        runtime.run()
+        self.assertEqual("".join(output),
+                         "AB   C" + " " * 10 + "D\n"
+                         "  E\nF  G\nH\rI  J\n")
+
+    def test_print_column_resets_after_input(self):
+        output = []
+        runtime = BasicRuntime(output=output.append, input_func=lambda _: "answer")
+        runtime.load('10 PRINT "LONG PROMPT";:INPUT A$:PRINT TAB(3);"X":END')
+        runtime.run()
+        self.assertEqual(output, ["LONG PROMPT", "   X\n"])
+
+    def test_failed_print_does_not_change_output_column(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.print_statement('"A";')
+        with self.assertRaises(SyntaxError):
+            runtime.print_statement('"B";UNKNOWN(1)')
+        runtime.print_statement('TAB(3);"X"')
+        self.assertEqual(output, ["A", "  X\n"])
+
     def test_print_semicolon_preserves_line_for_following_input(self):
         prompts = []
         stream = io.StringIO()
