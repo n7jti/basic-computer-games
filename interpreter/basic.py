@@ -146,6 +146,8 @@ class BasicRuntime:
         stdin = stdin or sys.stdin
         self.output = output or (lambda text: write_stream(stdout, text))
         self.input = input_func or (lambda prompt: read_stream(stdin, prompt, stdout))
+        self.print_column = 0
+        self.pending_print_column: int | None = None
         self.vars: dict[str, object] = {}
         self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
         self.array_dims: dict[str, tuple[int, ...]] = {}
@@ -235,7 +237,11 @@ class BasicRuntime:
                 return self.last_random
             self.last_random = self.rng.random()
             return self.last_random
-        if name == "TAB" or name == "SPC":
+        if name == "TAB":
+            column = (self.print_column if self.pending_print_column is None
+                      else self.pending_print_column)
+            return " " * max(0, int(self.number(args[0])) - column)
+        if name == "SPC":
             return " " * max(0, int(self.number(args[0])))
         raise NameError("unknown function %s" % name)
 
@@ -612,21 +618,35 @@ class BasicRuntime:
                 pieces.extend((text[start:i], char))
                 start = i + 1
         pieces.append(text[start:])
-        output, newline = "", True
-        for piece in pieces:
-            if piece == ";":
-                newline = False
-            elif piece == ",":
-                output += " " * (14 - len(output) % 14)
-                newline = False
-            elif piece.strip():
-                try:
-                    value = self.eval(piece.strip())
-                except Exception as error:
-                    raise SyntaxError("PRINT expression %r" % piece.strip()) from error
-                output += self.format_print_value(value)
-                newline = True
-        self.output(output + ("" if not newline else "\n"))
+        output, newline, column = "", True, self.print_column
+        try:
+            for piece in pieces:
+                part = ""
+                if piece == ";":
+                    newline = False
+                elif piece == ",":
+                    part = " " * (14 - column % 14)
+                    newline = False
+                elif piece.strip():
+                    self.pending_print_column = column
+                    try:
+                        value = self.eval(piece.strip())
+                    except Exception as error:
+                        raise SyntaxError("PRINT expression %r" % piece.strip()) from error
+                    part = self.format_print_value(value)
+                    newline = True
+                output += part
+                column = self.column_after(column, part)
+        finally:
+            self.pending_print_column = None
+        output += "" if not newline else "\n"
+        self.output(output)
+        self.print_column = self.column_after(column, "" if not newline else "\n")
+
+    @staticmethod
+    def column_after(column: int, text: str) -> int:
+        lines = re.split(r"[\r\n]", text)
+        return len(lines[-1]) if len(lines) > 1 else column + len(text)
 
     @staticmethod
     def format_print_value(value) -> str:
@@ -663,6 +683,7 @@ class BasicRuntime:
             try:
                 while len(raw_values) < len(names):
                     response = self.input(current_prompt)
+                    self.print_column = 0
                     if response.strip():
                         values = split_csv(response)
                     elif names[len(raw_values)].strip().endswith("$"):
@@ -683,6 +704,7 @@ class BasicRuntime:
                 return
             except (ValueError, TypeError):
                 self.output("?Redo from start")
+                self.print_column = self.column_after(self.print_column, "?Redo from start")
 
     def parse_input_value(self, name: str, value: str):
         value = value.strip()

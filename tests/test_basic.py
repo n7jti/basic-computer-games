@@ -62,7 +62,7 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime = BasicRuntime(output=output.append)
         runtime.load('10 PRINT 1;TAB(5);1:END')
         runtime.run()
-        self.assertEqual(output, [" 1   1 \n"])
+        self.assertEqual(output, [" 1    1 \n"])
 
     def test_print_tab_repeated_and_past_target_and_spc_relative(self):
         output = []
