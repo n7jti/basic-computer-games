@@ -9,6 +9,10 @@
 The approved strategy is exact probability plus half-Kelly betting. The game
 is uniform over cards 2 through 14 after its rejection loops, so no training
 corpus or third-party ML library is needed.
+On positive-edge hands, wager at least one dollar even if half Kelly rounds
+down to zero; on other hands, wait with a zero bet. Preserve the target and
+zero-bankroll stopping checks. This avoids a rounding-induced bankroll
+livelock, but random play does not guarantee reaching the target.
 
 When debugging, test the pure functions first. Then run with a small target
 and capture stdout/stderr separately. The final report is generated from the

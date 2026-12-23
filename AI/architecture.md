@@ -60,6 +60,8 @@ immutable state vector and a pure next-move function for decisions; use a
 subprocess bridge when verifying that the real game remains observable through
 stdin/stdout/stderr. For Acey Ducey, exact probability and half-Kelly betting
 are preferred over trained weights because the distribution is explicit.
+Positive-edge wagers must be at least one dollar even when half Kelly rounds
+to zero; non-positive-edge hands wait with a zero bet.
 
 ## Latest Python review
 
