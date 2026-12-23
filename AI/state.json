@@ -14,7 +14,7 @@
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 30
+    "last_verified_test_count": 35
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
@@ -94,7 +94,8 @@
       {
         "issue": 5,
         "url": "https://github.com/n7jti/basic-computer-games/issues/5",
-        "summary": "Program array accesses ignore DIM bounds"
+        "summary": "Program array accesses ignore DIM bounds",
+        "status": "fixed; see VAR-006"
       }
     ]
   },

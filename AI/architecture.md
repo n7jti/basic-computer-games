@@ -26,7 +26,9 @@ remain coherent across jumps.
 Variable names are canonicalized to their first two uppercase characters.
 Numeric variables default to `0.0`; `$` variables default to an empty string.
 Array bounds are stored as lengths, so a `DIM A(10)` allocation accepts indexes
-0 through 10.
+0 through 10. Expression reads, assignments, `READ`, `INPUT`, and debugger
+`SET` share DIM, dimensionality, integer-index, and bounds validation.
+Unassigned valid numeric and string elements default to `0.0` and `""`.
 
 ## Execution invariants
 

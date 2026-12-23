@@ -30,7 +30,8 @@ When a defect or new compatibility rule is found:
 | VAR-002 | Treat only the first two variable-name characters as significant. | Implemented | `test_expression_alias_and_strings` |
 | VAR-003 | Initialize unseen numeric variables to `0` and strings to `""`. | Implemented | runtime and INPUT tests |
 | VAR-004 | Support one- and two-dimensional arrays with `DIM`, including indices `0` through the declared bound. | Partial | `test_next_named_outer_loop_discards_inner_loop`, debugger tests |
-| VAR-005 | Reject or clearly report invalid array dimensions and indexes. | Planned | — |
+| VAR-005 | Reject or clearly report invalid array dimensions and indexes. | Partial | `test_array_access_rejects_invalid_indexes_and_undeclared_arrays` |
+| VAR-006 | Require `DIM` before array access; reject wrong numbers of indexes, non-integer indexes, and indexes outside `0` through the declared bound on expression reads, assignments, `READ`, `INPUT`, and debugger `SET`. Unassigned valid elements default to `0` or `""` according to type. | Implemented | `test_array_access_rejects_invalid_indexes_and_undeclared_arrays`, `test_array_access_valid_boundaries_defaults_and_expressions`, `test_input_and_debug_set_validate_array_indexes`, `test_input_array_validation_precedes_all_assignments`, `test_read_and_input_array_elements` |
 | CTRL-001 | Implement `GOTO`, `GOSUB`, `RETURN`, `STOP`, and `END`. | Implemented | control-flow and game tests |
 | CTRL-002 | Implement `IF ... THEN` with line-number and inline actions. | Partial | `test_false_if_skips_remainder_of_line` |
 | CTRL-003 | Correctly handle false `IF` branches and colon-separated remainder semantics for the target dialect. | Partial | `test_false_if_skips_remainder_of_line` |
