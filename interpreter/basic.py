@@ -145,16 +145,20 @@ class BasicRuntime:
         stdin = stdin or sys.stdin
         self.output = output or (lambda text: write_stream(stdout, text))
         self.input = input_func or (lambda prompt: read_stream(stdin, prompt, stdout))
-        self.vars: dict[str, object] = {}
-        self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
-        self.array_dims: dict[str, tuple[int, ...]] = {}
-        self.data: list[object] = []
-        self.data_pos = 0
-        self.functions: dict[str, tuple[str, str]] = {}
-        self.last_random = 0.5
         self.rng = random.Random()
         self.program: dict[int, list[str]] = {}
         self.lines: list[int] = []
+        self.data: list[object] = []
+        self.breakpoints: set[int] = set()
+        self._reset_execution_state()
+
+    def _reset_execution_state(self):
+        self.vars: dict[str, object] = {}
+        self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
+        self.array_dims: dict[str, tuple[int, ...]] = {}
+        self.data_pos = 0
+        self.functions: dict[str, tuple[str, str]] = {}
+        self.last_random = 0.5
         self.pc = 0
         self.return_stack: list[tuple[int, int]] = []
         self.for_stack: list[dict[str, object]] = []
@@ -163,7 +167,6 @@ class BasicRuntime:
         self.resume_index: int | None = None
         self.returning = False
         self.current_index = 0
-        self.breakpoints: set[int] = set()
         self.paused = False
         self.pause_reason = ""
 
@@ -268,12 +271,13 @@ class BasicRuntime:
         return self.get_array(name, args)
 
     def load(self, text: str):
-        """Load numbered source and reset all program-position state.
+        """Load numbered source for a fresh execution, preserving configuration.
 
         DATA is collected while loading because READ follows DATA statements
         in source order, not execution order.  The DATA cursor itself is reset
         here; a later RESTORE changes only that cursor.
         """
+        self._reset_execution_state()
         self.program.clear()
         self.data.clear()
         for raw in text.replace("\r\n", "\n").replace("\r", "\n").splitlines():
@@ -292,14 +296,6 @@ class BasicRuntime:
             for statement in self.program[number]:
                 if statement.upper().startswith("DATA"):
                     self.data.extend(self.parse_data(statement[4:]))
-        self.pc = 0
-        self.stopped = False
-        self.skip_line = False
-        self.resume_index = None
-        self.returning = False
-        self.current_index = 0
-        self.paused = False
-        self.pause_reason = ""
 
     def parse_data(self, text: str) -> list[object]:
         values = []
