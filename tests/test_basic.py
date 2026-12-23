@@ -71,6 +71,15 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(output, ["A   B  C\n"])
 
+    def test_print_tab_bounds_and_column_survives_load(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load('10 PRINT "AB";:END')
+        runtime.run()
+        runtime.load('10 PRINT TAB(0);TAB(-1);TAB(2);TAB(4.9);"X";SPC(-1):END')
+        runtime.run()
+        self.assertEqual(output, ["AB", "  X\n"])
+
     def test_print_column_across_statements_commas_and_line_resets(self):
         output = []
         runtime = BasicRuntime(output=output.append)
