@@ -1,7 +1,9 @@
 import importlib.util
 import io
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -73,6 +75,54 @@ class AceyDuceyPlayerTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("ACEY DUCEY CARD GAME", output.getvalue())
         self.assertEqual(error.getvalue(), "")
+
+    def test_cli_finds_bundled_paths_outside_repository(self):
+        # AI-003: bundled paths do not depend on the caller's directory.
+        with tempfile.TemporaryDirectory() as directory:
+            for arguments in (
+                [],
+                ["--game", os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "games", "acey-ducey", "source", "aceyducey.bas",
+                )],
+            ):
+                with self.subTest(arguments=arguments):
+                    result = subprocess.run(
+                        [sys.executable, os.path.abspath(MODULE_PATH),
+                         "--target", "100", *arguments],
+                        cwd=directory, capture_output=True, text=True,
+                        timeout=15,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("ACEY DUCEY CARD GAME", result.stdout)
+                    self.assertEqual(result.stderr, "")
+
+    def test_cli_preserves_explicit_relative_game_path(self):
+        # AI-003: explicitly supplied game paths remain relative to the caller.
+        with tempfile.TemporaryDirectory() as directory:
+            with open(os.path.join(directory, "custom.bas"), "w") as game:
+                game.write('10 PRINT "CUSTOM GAME"\n20 END\n')
+            result = subprocess.run(
+                [sys.executable, os.path.abspath(MODULE_PATH),
+                 "--interpreter", sys.executable, "--game", "custom.bas"],
+                cwd=directory, capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("CUSTOM GAME", result.stdout)
+            self.assertNotIn("ACEY DUCEY CARD GAME", result.stdout)
+            self.assertEqual(result.stderr, "")
+
+    def test_cli_uses_explicit_interpreter(self):
+        # AI-003: an explicit Python executable is not replaced by the default.
+        with tempfile.TemporaryDirectory() as directory:
+            missing = os.path.join(directory, "missing-python")
+            result = subprocess.run(
+                [sys.executable, os.path.abspath(MODULE_PATH),
+                 "--interpreter", missing, "--target", "100"],
+                cwd=directory, capture_output=True, text=True, timeout=15,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("AI player error:", result.stderr)
 
 
 if __name__ == "__main__":
