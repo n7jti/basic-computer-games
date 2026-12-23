@@ -37,6 +37,20 @@ Array bounds are stored as lengths, so a `DIM A(10)` allocation accepts indexes
 - Changes to interpreter behavior require a requirement entry and a focused
   regression test in `docs/requirements.md`.
 
+## Console I/O contract
+
+`BasicRuntime` never calls Python's global `input()` for program interaction.
+Its default reader writes prompts to the selected stdout stream, flushes, then
+reads from the selected stdin stream. Its default output writer writes exact
+BASIC text and flushes. Embedders may provide streams or callbacks, while the
+CLI, REPL, and debugger bind those interfaces to the process console.
+
+Normal interaction stays on stdout; diagnostics and failures use stderr.
+`main()` returns zero for normal BASIC completion and interactive exits, and
+nonzero for file/load/runtime failures. Keep this separation intact because it
+is required for shell piping, redirection, transcript capture, and wrapper
+processes that let an AI drive a game while a human observes it.
+
 ## Validation
 
 ```text

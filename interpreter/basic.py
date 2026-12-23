@@ -11,7 +11,7 @@ import math
 import random
 import re
 import sys
-from typing import Callable
+from typing import Callable, TextIO
 
 try:
     from .syntax import (
@@ -25,9 +25,24 @@ except ImportError:  # Supports direct execution: python interpreter/basic.py
     )
 
 
-def write_stdout(text: str) -> None:
-    sys.stdout.write(text)
-    sys.stdout.flush()
+def write_stream(stream: TextIO, text: str) -> None:
+    """Write exactly what BASIC produced and flush interactive output."""
+    stream.write(text)
+    stream.flush()
+
+
+def read_stream(stream: TextIO, prompt: str, output: TextIO) -> str:
+    """Display a prompt on the selected output and read one input line.
+
+    Python's built-in ``input`` always writes to the process-global stdout.
+    That is unsuitable for redirected or embedded sessions, so the
+    interpreter owns both sides of the operation explicitly.
+    """
+    write_stream(output, prompt)
+    line = stream.readline()
+    if line == "":
+        raise EOFError
+    return line.rstrip("\r\n")
 
 
 class ExpressionParser:
@@ -125,8 +140,12 @@ class ExpressionParser:
 
 class BasicRuntime:
     def __init__(self, output: Callable[[str], None] | None = None,
-                 input_func: Callable[[str], str] = input):
-        self.output, self.input = output or write_stdout, input_func
+                 input_func: Callable[[str], str] | None = None,
+                 stdin: TextIO | None = None, stdout: TextIO | None = None):
+        stdout = stdout or sys.stdout
+        stdin = stdin or sys.stdin
+        self.output = output or (lambda text: write_stream(stdout, text))
+        self.input = input_func or (lambda prompt: read_stream(stdin, prompt, stdout))
         self.vars: dict[str, object] = {}
         self.arrays: dict[str, dict[tuple[int, ...], object]] = {}
         self.array_dims: dict[str, tuple[int, ...]] = {}
@@ -310,7 +329,9 @@ class BasicRuntime:
                 try:
                     self.execute(statements[index], line, index)
                 except Exception as error:
-                    raise RuntimeError("line %d: %s" % (line, statements[index])) from error
+                    raise RuntimeError(
+                        "line %d: %s: %s" % (line, statements[index], error)
+                    ) from error
                 if self.returning:
                     self.returning = False
                     jumped = True
@@ -703,12 +724,19 @@ def diagnostics() -> None:
     print("basic.py diagnostics: OK")
 
 
-def repl() -> None:
-    runtime = BasicRuntime()
+def repl(stdin: TextIO | None = None, stdout: TextIO | None = None,
+         stderr: TextIO | None = None) -> None:
+    """Run the line-oriented BASIC environment on explicit console streams."""
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    stderr = stderr or sys.stderr
+    command_input = lambda prompt: read_stream(stdin, prompt, stdout)
+    emit = lambda text: write_stream(stdout, text)
+    runtime = BasicRuntime(stdin=stdin, stdout=stdout)
     source = ""
     while True:
         try:
-            line = input("READY. ")
+            line = command_input("READY. ")
         except EOFError:
             return
         command = line.strip().upper()
@@ -718,59 +746,80 @@ def repl() -> None:
             source = ""
             continue
         if command == "LIST":
-            print(source, end="")
+            emit(source)
             continue
         if command.startswith("LOAD "):
-            with open(line[5:].strip(), encoding="utf-8") as handle:
-                source = handle.read()
+            try:
+                with open(line[5:].strip(), encoding="utf-8") as handle:
+                    source = handle.read()
+            except OSError as error:
+                write_stream(stderr, "LOAD error: %s\n" % error)
             continue
         if command == "RUN":
-            runtime.load(source)
-            runtime.run()
+            try:
+                runtime.load(source)
+                runtime.run()
+            except Exception as error:
+                write_stream(stderr, "Runtime error: %s\n" % error)
             continue
         if command == "CONTINUE":
-            runtime.continue_run()
-            print(runtime.pause_reason or "program stopped")
+            try:
+                runtime.continue_run()
+                emit((runtime.pause_reason or "program stopped") + "\n")
+            except Exception as error:
+                write_stream(stderr, "Runtime error: %s\n" % error)
             continue
         if command == "STEP":
-            runtime.step()
-            print(runtime.pause_reason or "program stopped")
-            print(runtime.debug_where())
+            try:
+                runtime.step()
+                emit((runtime.pause_reason or "program stopped") + "\n")
+                emit(runtime.debug_where() + "\n")
+            except Exception as error:
+                write_stream(stderr, "Runtime error: %s\n" % error)
             continue
         if command.startswith("BREAK"):
             argument = line[5:].strip()
             if not argument:
-                print("Breakpoints: %s" % sorted(runtime.breakpoints))
+                emit("Breakpoints: %s\n" % sorted(runtime.breakpoints))
             elif argument.upper() == "CLEAR":
                 runtime.breakpoints.clear()
-                print("Breakpoints cleared")
+                emit("Breakpoints cleared\n")
             else:
-                runtime.breakpoints.add(int(argument))
-                print("Breakpoint set at %s" % argument)
+                try:
+                    runtime.breakpoints.add(int(argument))
+                    emit("Breakpoint set at %s\n" % argument)
+                except ValueError as error:
+                    write_stream(stderr, "BREAK error: %s\n" % error)
             continue
         if command == "WHERE":
-            print(runtime.debug_where())
+            emit(runtime.debug_where() + "\n")
             continue
         if command == "VARS":
-            print(runtime.debug_vars())
+            emit(runtime.debug_vars() + "\n")
             continue
         if command == "ARRAYS":
-            print(runtime.debug_arrays())
+            emit(runtime.debug_arrays() + "\n")
             continue
         if command == "DATA":
-            print(runtime.debug_data())
+            emit(runtime.debug_data() + "\n")
             continue
         if command == "AST":
-            print(runtime.debug_ast())
+            emit(runtime.debug_ast() + "\n")
             continue
         if command.startswith("LIST"):
             argument = line[4:].strip()
-            print(runtime.debug_list(int(argument) if argument else None))
+            try:
+                emit(runtime.debug_list(int(argument) if argument else None) + "\n")
+            except ValueError as error:
+                write_stream(stderr, "LIST error: %s\n" % error)
             continue
         if re.match(r"^\d+", line):
             source += line + "\n"
         else:
-            runtime.execute(line, 0, 0)
+            try:
+                runtime.execute(line, 0, 0)
+            except Exception as error:
+                write_stream(stderr, "Runtime error: %s\n" % error)
 
 
 DEBUG_HELP = """Commands:
@@ -791,11 +840,19 @@ DEBUG_HELP = """Commands:
 """
 
 
-def debug_cli(path: str, input_func: Callable[[str], str] = input,
-              output: Callable[[str], None] = print) -> None:
+def debug_cli(path: str, input_func: Callable[[str], str] | None = None,
+              output: Callable[[str], None] | None = None,
+              stdin: TextIO | None = None, stdout: TextIO | None = None,
+              stderr: TextIO | None = None) -> None:
+    """Run the debugger using explicit streams or injectable callbacks."""
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    stderr = stderr or sys.stderr
+    emit = output or (lambda text: write_stream(stdout, text + "\n"))
+    input_func = input_func or (lambda prompt: read_stream(stdin, prompt, stdout))
     with open(path, encoding="utf-8") as handle:
         source = handle.read()
-    runtime_output = write_stdout if output is print else output
+    runtime_output = output or (lambda text: write_stream(stdout, text))
     runtime = BasicRuntime(output=runtime_output, input_func=input_func)
 
     def restart() -> None:
@@ -804,65 +861,71 @@ def debug_cli(path: str, input_func: Callable[[str], str] = input,
         runtime.pause_reason = "loaded; paused before first statement"
 
     restart()
-    output("Loaded %s" % path)
-    output(runtime.pause_reason)
+    emit("Loaded %s" % path)
+    emit(runtime.pause_reason)
     while True:
         try:
             line = input_func("DEBUG> ")
         except EOFError:
-            output("debugger exited")
+            emit("debugger exited")
             return
         command = line.strip().upper()
         if command in ("QUIT", "EXIT"):
             return
         if command == "HELP":
-            output(DEBUG_HELP.rstrip())
+            emit(DEBUG_HELP.rstrip())
         elif command == "STEP":
             runtime.step()
-            output(runtime.pause_reason or "program stopped")
-            output(runtime.debug_where())
+            emit(runtime.pause_reason or "program stopped")
+            emit(runtime.debug_where())
         elif command == "CONTINUE":
             runtime.continue_run()
-            output(runtime.pause_reason or "program stopped")
-            output(runtime.debug_where())
+            emit(runtime.pause_reason or "program stopped")
+            emit(runtime.debug_where())
         elif command.startswith("BREAK"):
             argument = line[5:].strip()
             if not argument:
-                output("Breakpoints: %s" % sorted(runtime.breakpoints))
+                emit("Breakpoints: %s" % sorted(runtime.breakpoints))
             elif argument.upper() == "CLEAR":
                 runtime.breakpoints.clear()
-                output("Breakpoints cleared")
+                emit("Breakpoints cleared")
             else:
-                runtime.breakpoints.add(int(argument))
-                output("Breakpoint set at %s" % argument)
+                try:
+                    runtime.breakpoints.add(int(argument))
+                    emit("Breakpoint set at %s" % argument)
+                except ValueError as error:
+                    write_stream(stderr, "BREAK error: %s\n" % error)
         elif command == "WHERE":
-            output(runtime.debug_where())
+            emit(runtime.debug_where())
         elif command == "VARS":
-            output(runtime.debug_vars())
+            emit(runtime.debug_vars())
         elif command == "ARRAYS":
-            output(runtime.debug_arrays())
+            emit(runtime.debug_arrays())
         elif command == "DATA":
-            output(runtime.debug_data())
+            emit(runtime.debug_data())
         elif command.startswith("SET"):
             assignment = line[3:].strip()
             if "=" not in assignment:
-                output("SET error: expected target = expression")
+                write_stream(stderr, "SET error: expected target = expression\n")
             else:
                 target, expression = assignment.split("=", 1)
                 try:
-                    output(runtime.debug_set(target, expression))
+                    emit(runtime.debug_set(target, expression))
                 except (IndexError, NameError, SyntaxError, ValueError) as error:
-                    output("SET error: %s" % error)
+                    write_stream(stderr, "SET error: %s\n" % error)
         elif command == "AST":
-            output(runtime.debug_ast())
+            emit(runtime.debug_ast())
         elif command.startswith("LIST"):
             argument = line[4:].strip()
-            output(runtime.debug_list(int(argument) if argument else None))
+            try:
+                emit(runtime.debug_list(int(argument) if argument else None))
+            except ValueError as error:
+                write_stream(stderr, "LIST error: %s\n" % error)
         elif command == "RESTART":
             restart()
-            output(runtime.pause_reason)
+            emit(runtime.pause_reason)
         else:
-            output("Unknown debugger command. Type HELP.")
+            emit("Unknown debugger command. Type HELP.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -875,16 +938,24 @@ def main(argv: list[str] | None = None) -> int:
         diagnostics()
         return 0
     if args.debug:
-        debug_cli(args.debug)
-        return 0
+        try:
+            debug_cli(args.debug)
+            return 0
+        except Exception as error:
+            write_stream(sys.stderr, "Error: %s\n" % error)
+            return 1
     if not args.file:
         repl()
         return 0
-    with open(args.file, encoding="utf-8") as handle:
-        runtime = BasicRuntime()
-        runtime.load(handle.read())
-        runtime.run()
-    return 0
+    try:
+        with open(args.file, encoding="utf-8") as handle:
+            runtime = BasicRuntime()
+            runtime.load(handle.read())
+            runtime.run()
+        return 0
+    except Exception as error:
+        write_stream(sys.stderr, "Error: %s\n" % error)
+        return 1
 
 
 if __name__ == "__main__":

@@ -18,6 +18,10 @@ Mastermind is in
 [`games/mastermind/source/mastermind.bas`](games/mastermind/source/mastermind.bas)
 with its upstream copy and comparison note alongside it.
 
+Acey Ducey is in
+[`games/acey-ducey/source/aceyducey.bas`](games/acey-ducey/source/aceyducey.bas)
+with its upstream copy and comparison note alongside it.
+
 ## Public-domain and source references
 
 David H. Ahl dedicated the 1978 *BASIC Computer Games: Microcomputer Edition*
@@ -54,6 +58,16 @@ input is retried without partially assigning variables. For example,
 `INPUT"COMMAND";A$` displays `COMMAND? `. BASIC dialects differ on some
 semicolon conventions; this interpreter prioritizes the 1978 Microsoft game
 behavior.
+
+Console integration is explicit and automation-friendly. Direct execution,
+the REPL, and the debugger read commands or BASIC input from standard input
+and write normal interaction to standard output; diagnostics, load failures,
+and uncaught BASIC errors are written to standard error. Interactive writes
+are flushed, so a wrapper process can pipe input, capture output, or display a
+live game while driving the interpreter. Normal `END`, `STOP`, `EXIT`, `QUIT`,
+and EOF exits return status 0; load and runtime failures return nonzero.
+Embedding callers can inject `stdin`/`stdout` streams or `input_func`/`output`
+callbacks into `BasicRuntime`.
 
 ## Tests, coverage, and requirements
 

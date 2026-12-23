@@ -1,6 +1,9 @@
 import io
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
-from contextlib import redirect_stdout
 
 from interpreter.basic import BasicRuntime, debug_cli, lex, split_csv, split_statements
 
@@ -56,13 +59,88 @@ class BasicRuntimeTests(unittest.TestCase):
 
     def test_print_semicolon_preserves_line_for_following_input(self):
         prompts = []
-        runtime = BasicRuntime(input_func=lambda prompt: (prompts.append(prompt), "")[1])
+        stream = io.StringIO()
+        runtime = BasicRuntime(
+            input_func=lambda prompt: (prompts.append(prompt), "")[1],
+            stdout=stream,
+        )
         runtime.load('10 PRINT "MOVE # ";1;" GUESS ";:INPUT X$:END')
-        with io.StringIO() as stream, redirect_stdout(stream):
-            runtime.run()
-            printed = stream.getvalue()
+        runtime.run()
+        printed = stream.getvalue()
         self.assertEqual(printed, "MOVE #  1  GUESS ")
         self.assertEqual(prompts, ["? "])
+
+    def test_default_runtime_uses_supplied_console_streams(self):
+        stdin = io.StringIO("Ada\n")
+        stdout = io.StringIO()
+        runtime = BasicRuntime(stdin=stdin, stdout=stdout)
+        runtime.load('10 PRINT "NAME";:INPUT N$:PRINT N$:END')
+        runtime.run()
+        self.assertEqual(stdout.getvalue(), "NAME? Ada\n")
+
+    def test_cli_pipes_input_and_keeps_program_output_on_stdout(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".bas", delete=False,
+                                         encoding="utf-8") as handle:
+            handle.write('10 INPUT "VALUE";A\n20 PRINT A:END\n')
+            path = handle.name
+        try:
+            result = subprocess.run(
+                [sys.executable, "interpreter/basic.py", path],
+                input="7\n", text=True, capture_output=True, check=False,
+            )
+        finally:
+            os.unlink(path)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "VALUE?  7 \n")
+        self.assertEqual(result.stderr, "")
+
+    def test_cli_reports_runtime_failure_on_stderr(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".bas", delete=False,
+                                         encoding="utf-8") as handle:
+            handle.write("10 GOTO 999\n")
+            path = handle.name
+        try:
+            result = subprocess.run(
+                [sys.executable, "interpreter/basic.py", path],
+                text=True, capture_output=True, check=False,
+            )
+        finally:
+            os.unlink(path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("undefined line 999", result.stderr)
+
+    def test_repl_and_debugger_can_be_driven_from_stdin(self):
+        repl = subprocess.run(
+            [sys.executable, "interpreter/basic.py"],
+            input='10 PRINT "REPL"\nRUN\nEXIT\n',
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(repl.returncode, 0)
+        self.assertIn("REPL\n", repl.stdout)
+        self.assertEqual(repl.stderr, "")
+
+        debugger = subprocess.run(
+            [sys.executable, "interpreter/basic.py", "--debug",
+             "tests/fixtures/debugger.bas"],
+            input="STEP\nQUIT\n",
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(debugger.returncode, 0)
+        self.assertIn("loaded; paused before first statement", debugger.stdout)
+        self.assertIn("DEBUG> ", debugger.stdout)
+        self.assertEqual(debugger.stderr, "")
+
+        debugger_error = subprocess.run(
+            [sys.executable, "interpreter/basic.py", "--debug",
+             "tests/fixtures/debugger.bas"],
+            input="SET A\nQUIT\n",
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(debugger_error.returncode, 0)
+        self.assertIn("SET error: expected target = expression",
+                      debugger_error.stderr)
+        self.assertEqual(debugger_error.stdout.count("DEBUG> "), 2)
 
     def test_unquoted_string_data(self):
         runtime = BasicRuntime()

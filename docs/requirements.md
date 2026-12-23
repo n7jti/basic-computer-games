@@ -50,12 +50,14 @@ When a defect or new compatibility rule is found:
 | IO-006 | Retry incomplete input with a continuation prompt and retry excess/type-invalid input with `?Redo from start`. | Implemented | `test_input_retries_extra_and_invalid_values_without_partial_assignment` |
 | IO-007 | Implement `PRINT USING` gracefully. | Partial | — |
 | IO-009 | A trailing `PRINT` semicolon suppresses the newline so a following colon-separated `INPUT` prompt remains on the same terminal line. | Implemented | `test_print_semicolon_preserves_line_for_following_input` |
+| IO-010 | Route BASIC, REPL, and debugger interaction through explicit stdin/stdout streams, route diagnostics and failures to stderr, flush interactive output, support piping/redirection and embedding, and return zero only for normal completion or user exit. | Implemented | `test_default_runtime_uses_supplied_console_streams`, `test_cli_pipes_input_and_keeps_program_output_on_stdout`, `test_cli_reports_runtime_failure_on_stderr`, `test_repl_and_debugger_can_be_driven_from_stdin` |
 | FN-001 | Implement required math functions, including floor behavior for `INT`. | Partial | diagnostics |
 | FN-002 | Implement `RND` repeat, next-value, and reseed semantics. | Partial | game tests |
 | FN-003 | Implement required string functions and slicing behavior. | Implemented | `test_expression_alias_and_strings` |
 | FN-004 | Implement single-line `DEF FN` functions. | Implemented | `test_control_flow_and_function` |
 | RUN-001 | Execute Super Star Trek through startup and representative gameplay paths. | Partial | game smoke execution |
 | RUN-002 | Execute Mastermind through a complete deterministic human/computer round. | Implemented | `MastermindTests.test_complete_one_round` |
+| RUN-003 | Execute Acey Ducey through deterministic betting, losing, and play-again paths. | Implemented | `AceyDuceyTests.test_deterministic_losing_hand_and_play_again_exit` |
 | CLI-001 | Run a `.bas` file with `python interpreter/basic.py FILE`. | Implemented | CLI smoke tests |
 | CLI-002 | Provide BASIC REPL commands `RUN`, `LIST`, `LOAD`, `NEW`, and `EXIT`. | Implemented | CLI tests |
 | CLI-003 | Provide debugger CLI mode with line breakpoints, stepping, inspection, AST, restart, help, and quit. | Implemented | `test_debug_cli_file_session` |

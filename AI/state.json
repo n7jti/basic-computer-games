@@ -7,13 +7,14 @@
     "debugger_command": "python interpreter/basic.py --debug FILE"
   },
   "games": [
+    "games/acey-ducey/source/aceyducey.bas",
     "games/mastermind/source/mastermind.bas",
     "games/super-star-trek/source/superstartrek.bas"
   ],
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 20
+    "last_verified_test_count": 25
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
@@ -45,6 +46,17 @@
     "Book scan transcription comparisons are not complete for every game.",
     "Coverage is report-only and has no enforced threshold."
   ],
+  "console_io": {
+    "requirement": "IO-010",
+    "contract": "BASIC, REPL, and debugger interaction use stdin/stdout; diagnostics and failures use stderr; normal exits return 0 and load/runtime failures return nonzero.",
+    "embedding": "BasicRuntime accepts stdin/stdout streams or input_func/output callbacks.",
+    "tests": [
+      "test_default_runtime_uses_supplied_console_streams",
+      "test_cli_pipes_input_and_keeps_program_output_on_stdout",
+      "test_cli_reports_runtime_failure_on_stderr",
+      "test_repl_and_debugger_can_be_driven_from_stdin"
+    ]
+  },
   "next_steps": [
     "Use the debugger to reproduce new game compatibility defects.",
     "Add a requirement and focused regression test for each confirmed defect.",
