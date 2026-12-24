@@ -608,12 +608,6 @@ class BasicRuntime:
         """
         if text.upper().startswith("USING"):
             text = text[5:].lstrip()
-        # Microsoft BASIC permits adjacent PRINT expressions without an
-        # explicit separator, for example ``TAB(30) "TITLE"`` or
-        # ``A$ "SWINGS"``. Treat those boundaries as concatenation
-        # separators before parsing individual expressions.
-        if re.match(r'^\s*TAB\s*\(', text, re.I):
-            text = re.sub(r'(\))\s+(?=["A-Za-z0-9_$])', r'\1;', text, count=1)
         pieces, start, quoted, depth = [], 0, False, 0
         for i, char in enumerate(text):
             if char == '"':
@@ -625,6 +619,24 @@ class BasicRuntime:
             elif not quoted and depth == 0 and char in ";,":
                 pieces.extend((text[start:i], char))
                 start = i + 1
+            elif not quoted and depth == 0 and char.isspace():
+                end = i
+                while end < len(text) and text[end].isspace():
+                    end += 1
+                if end == len(text):
+                    continue
+                left = text[i - 1] if i else ""
+                right = text[end]
+                right_word = re.match(r"[A-Za-z]+", text[end:])
+                right_word = right_word.group(0).upper() if right_word else ""
+                left_word = re.search(r"[A-Za-z]+$", text[start:i])
+                left_word = left_word.group(0).upper() if left_word else ""
+                operators = ("AND", "OR", "NOT", "XOR", "EQV", "IMP", "MOD")
+                if (i > start and left not in "+-*/=<>"
+                        and right not in "+-*/=<>;,("):
+                    if right_word not in operators and left_word not in operators:
+                        pieces.extend((text[start:i], ";"))
+                        start = end
         pieces.append(text[start:])
         output, newline, column = "", True, self.print_column
         try:

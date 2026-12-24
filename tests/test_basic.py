@@ -136,6 +136,43 @@ class BasicRuntimeTests(unittest.TestCase):
         runtime.run()
         self.assertEqual(output, ["A-2 BC\n"])
 
+    def test_print_adjacent_expressions_without_tab(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.set("A$", "COACH")
+        runtime.print_statement('A$ " ENTERS THE " "A) B"')
+        self.assertEqual(output, ["COACH ENTERS THE A) B\n"])
+
+    def test_print_imported_hockey_adjacent_expressions(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load(
+            '10 DIM A$(10):DIM B$(10):'
+            'A$(7)="CANADIENS":A$(2)="SMITH":B$(2)="JONES":'
+            'R$="REF":END'
+        )
+        runtime.run()
+        runtime.print_statement(' "WOULD THE " A$(7) " COACH ENTER HIS TEAM"')
+        runtime.print_statement('R$ " WILL DROP THE PUCK BETWEEN " A$(2) " AND " B$(2)')
+        self.assertEqual(output, [
+            "WOULD THE CANADIENS COACH ENTER HIS TEAM\n",
+            "REF WILL DROP THE PUCK BETWEEN SMITH AND JONES\n",
+        ])
+
+    def test_print_preserves_spaces_and_parentheses_in_quoted_strings(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.print_statement('TAB(3);"A) B"')
+        self.assertEqual(output, ["   A) B\n"])
+
+    def test_print_preserves_whitespace_before_function_or_array_parenthesis(self):
+        output = []
+        runtime = BasicRuntime(output=output.append)
+        runtime.load('10 DIM A$(10):A$(7)="COACH":END')
+        runtime.run()
+        runtime.print_statement('TAB (3);A$ (7)')
+        self.assertEqual(output, ["   COACH\n"])
+
     def test_print_tab_positions_from_current_column(self):
         output = []
         runtime = BasicRuntime(output=output.append)
