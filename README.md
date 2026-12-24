@@ -66,6 +66,12 @@ Compatibility is being expanded incrementally; see
 Durable context for future AI-assisted development is in
 [`AI/`](AI/README.md).
 
+Pass `--seed N` before the game file to seed the interpreter's `RND` generator:
+
+```text
+python interpreter/basic.py --seed 42 games/mastermind/source/mastermind.bas
+```
+
 `INPUT` follows the Microsoft BASIC behavior used by these listings: a prompt
 is followed by `? ` (one space), multiple variables accept comma-separated
 values, blank input is valid for string variables, and invalid or incomplete

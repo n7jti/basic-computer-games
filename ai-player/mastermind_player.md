@@ -28,8 +28,9 @@ The current bridge intentionally supports one round only. Passing another
 `--rounds` value reports an explicit error instead of leaving a subprocess
 waiting for input.
 
-The computer's secret is random on each run. Use `--seed N` when you want a
-repeatable demonstration or test:
+Both the BASIC computer's secret and the Python player's secret are random on
+each run. Use `--seed N` to seed both random generators for a repeatable
+complete run:
 
 ```text
 python ai-player/mastermind_player.py --seed 42
