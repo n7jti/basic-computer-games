@@ -14,7 +14,7 @@
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 38
+    "last_verified_test_count": 59
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
@@ -65,9 +65,17 @@
       "minimum_positive_edge_bet": 1,
       "target_default": 1000,
       "paths": "bundled interpreter and default game are relative to the player location; explicit game paths and Python executables are passed through",
-      "delay_default_seconds": 1.0,
-      "controls": "+ speeds up, - slows down",
+      "pacing": "computer speed with no artificial delays or keyboard controls",
       "tests": "tests/test_acey_ducey_player.py"
+    },
+    "mastermind": {
+      "path": "ai-player/mastermind_player.py",
+      "strategy": "duplicate-aware minimax candidate elimination with candidate-only fallback",
+      "defaults": "6 colors, 4 positions, 1 round",
+      "secret": "random by default; optional integer seed for reproducible runs",
+      "report": "all human/computer moves, feedback, candidate counts, rationale, and final scores",
+      "paths": "bundled interpreter and default game are anchored to the player location",
+      "tests": "tests/test_mastermind_player.py"
     }
   },
   "deep_python_review": {

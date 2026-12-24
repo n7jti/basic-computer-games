@@ -27,6 +27,16 @@ The standard-library Acey Ducey AI player is in
 uses an exact-probability half-Kelly betting policy, and prints a learner
 focused round-by-round report when play ends.
 
+The standard-library Mastermind AI player is documented in
+[`ai-player/mastermind_player.md`](ai-player/mastermind_player.md). It uses
+deterministic minimax candidate elimination, plays both sides of the BASIC
+game, and prints move rationales and final scores. Its computer secret is
+random by default; use `--seed N` for a repeatable run:
+
+```text
+python ai-player/mastermind_player.py --seed 42
+```
+
 ## Public-domain and source references
 
 David H. Ahl dedicated the 1978 *BASIC Computer Games: Microcomputer Edition*

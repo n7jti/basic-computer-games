@@ -65,3 +65,25 @@ Round First Second Bet Third Result P(win) Exp.change Actual Bank start Bank end
 `bet * (2 * P(win) - 1)`. `Actual` is the result of the observed third card.
 The report also includes the starting and ending bankroll and explains whether
 the policy waited for a positive edge or placed a wager.
+
+## Mastermind
+
+The Mastermind player is documented in
+[`mastermind_player.md`](mastermind_player.md). It plays both phases of the
+real BASIC listing through the same visible console boundary. During the
+Python-controlled guessing phase, it keeps every feedback-consistent code and
+uses deterministic minimax partitioning to choose informative guesses. During
+the BASIC-controlled guessing phase, it chooses a random secret and computes
+exact duplicate-aware feedback.
+
+```text
+python ai-player/mastermind_player.py
+python ai-player/mastermind_player.py --colors 2 --positions 2
+python ai-player/mastermind_player.py --seed 42
+```
+
+The Mastermind bridge currently supports one round. It prints the live BASIC
+transcript followed by a teaching report containing each move, feedback,
+candidate counts, selection rationale, and final scores. See the
+[`mastermind/AI` handoff note](AI/mastermind.md) for implementation state and
+invariants.

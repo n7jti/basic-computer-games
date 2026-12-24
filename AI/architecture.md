@@ -76,6 +76,14 @@ are preferred over trained weights because the distribution is explicit.
 Positive-edge wagers must be at least one dollar even when half Kelly rounds
 to zero; non-positive-edge hands wait with a zero bet.
 
+The Acey Ducey player runs at computer speed without artificial delays or
+keyboard pacing controls. The Mastermind player uses the same visible
+subprocess boundary and keeps its deterministic minimax policy separate from
+the bridge; its report records candidate counts, feedback, rationale, and
+both final scores. Its computer secret is random by default, with an optional
+seed for reproducible demonstrations and tests. The bridge currently supports
+one round and rejects other round counts explicitly rather than hanging.
+
 ## Latest Python review
 
 The deep review of all Python files at commit `3342b6f` found five verified
