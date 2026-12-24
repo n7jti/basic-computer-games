@@ -261,8 +261,6 @@ def run_player(
         )
     repository = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     basic = os.path.join(repository, "interpreter", "basic.py")
-    if not os.path.isabs(game):
-        game = os.path.join(repository, game)
     universe = all_codes(colors, positions)
     generator = random.Random(seed)
     process = subprocess.Popen(
@@ -388,6 +386,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--game",
         default=os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "games", "mastermind", "source", "mastermind.bas"
         ),
     )

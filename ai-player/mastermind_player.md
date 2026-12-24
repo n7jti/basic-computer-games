@@ -20,6 +20,10 @@ positions can be changed for small experiments:
 python ai-player/mastermind_player.py --colors 2 --positions 2
 ```
 
+The bundled game is found relative to the player. When using `--game` to
+select another BASIC listing, relative paths are resolved from the current
+working directory.
+
 The current bridge intentionally supports one round only. Passing another
 `--rounds` value reports an explicit error instead of leaving a subprocess
 waiting for input.
