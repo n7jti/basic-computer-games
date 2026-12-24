@@ -265,8 +265,12 @@ def run_player(
         game = os.path.join(repository, game)
     universe = all_codes(colors, positions)
     generator = random.Random(seed)
+    command = [interpreter, basic]
+    if seed is not None:
+        command.extend(["--seed", str(seed)])
+    command.append(game)
     process = subprocess.Popen(
-        [interpreter, basic, game],
+        command,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, bufsize=1,
     )
@@ -398,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
         "--seed",
         type=int,
         default=None,
-        help="optional random seed for a reproducible computer secret",
+        help="optional random seed for a reproducible complete run",
     )
     args = parser.parse_args(argv)
     try:

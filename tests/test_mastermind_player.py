@@ -96,6 +96,27 @@ class MastermindPlayerTests(unittest.TestCase):
         self.assertIn("FINAL SCORE", output.getvalue())
         self.assertEqual(error.getvalue(), "")
 
+    def test_seeded_run_is_reproducible(self):
+        outputs = []
+        for _ in range(2):
+            output = io.StringIO()
+            error = io.StringIO()
+            status = PLAYER.run_player(
+                sys.executable,
+                os.path.join(
+                    "games", "mastermind", "source", "mastermind.bas"
+                ),
+                colors=2,
+                positions=2,
+                seed=123,
+                stdout=output,
+                stderr=error,
+            )
+            self.assertEqual(status, 0)
+            self.assertEqual(error.getvalue(), "")
+            outputs.append(output.getvalue())
+        self.assertEqual(outputs[0], outputs[1])
+
     def test_no_argument_entry_point_works_outside_repository(self):
         result = subprocess.run(
             [sys.executable, MODULE_PATH],

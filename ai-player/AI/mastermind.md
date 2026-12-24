@@ -16,6 +16,6 @@ minimax partitioning. Larger spaces use the candidate-only fallback after code
 generation. When changing the solver, preserve deterministic ordering so
 reports and tests remain reproducible.
 
-The computer-phase secret is selected randomly. An optional integer seed is
-accepted by the CLI and `run_player` for reproducible tests; an omitted seed
-uses Python's default system-seeded generator.
+Both phases use random numbers. An optional integer seed is accepted by the
+CLI and `run_player` and seeds both the BASIC interpreter and Python secret
+selection for reproducible runs; an omitted seed uses system-seeded generators.

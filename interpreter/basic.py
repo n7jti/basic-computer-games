@@ -960,6 +960,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("file", nargs="?")
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--debug", metavar="FILE")
+    parser.add_argument("--seed", type=int)
     args = parser.parse_args(argv)
     if args.test:
         diagnostics()
@@ -977,6 +978,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with open(args.file, encoding="utf-8") as handle:
             runtime = BasicRuntime()
+            if args.seed is not None:
+                runtime.rng.seed(args.seed)
             runtime.load(handle.read())
             runtime.run()
         return 0
