@@ -619,6 +619,24 @@ class BasicRuntime:
             elif not quoted and depth == 0 and char in ";,":
                 pieces.extend((text[start:i], char))
                 start = i + 1
+            elif not quoted and depth == 0 and char.isspace():
+                end = i
+                while end < len(text) and text[end].isspace():
+                    end += 1
+                if end == len(text):
+                    continue
+                left = text[i - 1] if i else ""
+                right = text[end]
+                right_word = re.match(r"[A-Za-z]+", text[end:])
+                right_word = right_word.group(0).upper() if right_word else ""
+                left_word = re.search(r"[A-Za-z]+$", text[start:i])
+                left_word = left_word.group(0).upper() if left_word else ""
+                operators = ("AND", "OR", "NOT", "XOR", "EQV", "IMP", "MOD")
+                if (i > start and left not in "+-*/=<>"
+                        and right not in "+-*/=<>;,("):
+                    if right_word not in operators and left_word not in operators:
+                        pieces.extend((text[start:i], ";"))
+                        start = end
         pieces.append(text[start:])
         output, newline, column = "", True, self.print_column
         try:

@@ -9,12 +9,13 @@
   "games": [
     "games/acey-ducey/source/aceyducey.bas",
     "games/mastermind/source/mastermind.bas",
+    "games/amazing/source/amazing.bas",
     "games/super-star-trek/source/superstartrek.bas"
   ],
   "validation": {
     "diagnostics": "python interpreter/basic.py --test",
     "tests": "python -m unittest discover -s tests -v",
-    "last_verified_test_count": 59
+    "last_verified_test_count": 66
   },
   "debugger": {
     "set_syntax": "SET <target> = <expression>",
@@ -60,22 +61,32 @@
   },
   "ai_players": {
     "acey_ducey": {
-      "path": "ai-player/acey_ducey_player.py",
+      "path": "games/acey-ducey/ai-player/acey_ducey_player.py",
       "strategy": "exact_probability_half_kelly",
       "minimum_positive_edge_bet": 1,
       "target_default": 1000,
       "paths": "bundled interpreter and default game are relative to the player location; explicit game paths and Python executables are passed through",
       "pacing": "computer speed with no artificial delays or keyboard controls",
-      "tests": "tests/test_acey_ducey_player.py"
+      "tests": "tests/test_acey_ducey_player.py",
+      "documentation": "games/acey-ducey/ai-player/"
     },
     "mastermind": {
-      "path": "ai-player/mastermind_player.py",
+      "path": "games/mastermind/ai-player/mastermind_player.py",
       "strategy": "duplicate-aware minimax candidate elimination with candidate-only fallback",
       "defaults": "6 colors, 4 positions, 1 round",
       "secret": "random by default; optional integer seed for reproducible runs",
       "report": "all human/computer moves, feedback, candidate counts, rationale, and final scores",
       "paths": "bundled interpreter and default game are anchored to the player location",
-      "tests": "tests/test_mastermind_player.py"
+      "tests": "tests/test_mastermind_player.py",
+      "documentation": "games/mastermind/ai-player/"
+    },
+    "amazing": {
+      "path": "games/amazing/ai-player/amazing_player.py",
+      "strategy": "ASCII maze parsing, perfect-maze verification, and shortest-path BFS",
+      "endpoints": "randomized top entrance to bottom exit detected from the rendering",
+      "report": "dimensions, entrance, exit, verified cells/edges, path length, directions, and guarantees",
+      "tests": "tests/test_amazing_player.py",
+      "documentation": "games/amazing/ai-player/"
     }
   },
   "deep_python_review": {

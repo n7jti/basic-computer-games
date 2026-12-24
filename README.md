@@ -6,6 +6,14 @@ provenance, and scans organized by game.
 
 ## Status
 
+The repository now contains all 96 numbered games from the upstream
+collection. The complete game-directory convention is documented in the
+[game index](games/README.md). Every imported listing has an exact upstream
+copy, source-comparison note, scan status, and test fixture documentation.
+The repository-wide source test loads and starts all 102 runnable listings
+with a deterministic seed; interactive full-game transcripts remain
+game-specific where a short universal input script would be misleading.
+
 The first game source is in
 [`games/super-star-trek/source/superstartrek.bas`](games/super-star-trek/source/superstartrek.bas).
 The linked upstream listing is retained as
@@ -22,19 +30,25 @@ Acey Ducey is in
 [`games/acey-ducey/source/aceyducey.bas`](games/acey-ducey/source/aceyducey.bas)
 with its upstream copy and comparison note alongside it.
 
-The standard-library Acey Ducey AI player is in
-[`ai-player/`](ai-player/README.md). It runs the real BASIC game visibly,
-uses an exact-probability half-Kelly betting policy, and prints a learner
-focused round-by-round report when play ends.
+Amazing is in
+[`games/amazing/source/amazing.bas`](games/amazing/source/amazing.bas) with
+its upstream copy and comparison note alongside it.
 
-The standard-library Mastermind AI player is documented in
-[`ai-player/mastermind_player.md`](ai-player/mastermind_player.md). It uses
-deterministic minimax candidate elimination, plays both sides of the BASIC
-game, and prints move rationales and final scores. Its computer secret is
-random by default; use `--seed N` for a repeatable run:
+Each game keeps its AI player and learner documentation in its own
+`games/<game>/ai-player/` directory:
+
+- [Amazing AI](games/amazing/ai-player/README.md) verifies the perfect-maze
+  guarantees and reports a shortest BFS path.
+- [Acey Ducey AI](games/acey-ducey/ai-player/README.md) uses an
+  exact-probability half-Kelly betting policy and prints a round report.
+- [Mastermind AI](games/mastermind/ai-player/README.md) uses deterministic
+  minimax candidate elimination and prints move rationales and final scores.
+
+The Mastermind computer secret is random by default; use its game-local player
+with `--seed N` for a repeatable run:
 
 ```text
-python ai-player/mastermind_player.py --seed 42
+python games/mastermind/ai-player/mastermind_player.py --seed 42
 ```
 
 ## Public-domain and source references

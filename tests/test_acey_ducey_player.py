@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, call, patch
 
 MODULE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
+    "games", "acey-ducey",
     "ai-player",
     "acey_ducey_player.py",
 )
