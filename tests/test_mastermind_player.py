@@ -1,8 +1,10 @@
 import importlib.util
 import io
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -108,6 +110,30 @@ class MastermindPlayerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("MASTERMIND AI REPORT", result.stdout)
         self.assertEqual(result.stderr, "")
+
+    def test_explicit_game_paths_work_outside_repository(self):
+        source = os.path.join(
+            os.path.dirname(os.path.dirname(MODULE_PATH)),
+            "games", "mastermind", "source", "mastermind.bas",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            game = os.path.join(directory, "custom_mastermind.bas")
+            shutil.copyfile(source, game)
+            for path in ("custom_mastermind.bas", game):
+                with self.subTest(path=path):
+                    result = subprocess.run(
+                        [sys.executable, MODULE_PATH, "--game", path,
+                         "--colors", "2", "--positions", "2", "--seed", "1"],
+                        cwd=directory,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        check=False,
+                        timeout=30,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("MASTERMIND AI REPORT", result.stdout)
+                    self.assertEqual(result.stderr, "")
 
 
 if __name__ == "__main__":
