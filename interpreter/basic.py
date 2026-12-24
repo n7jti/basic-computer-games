@@ -608,6 +608,12 @@ class BasicRuntime:
         """
         if text.upper().startswith("USING"):
             text = text[5:].lstrip()
+        # Microsoft BASIC permits adjacent PRINT expressions without an
+        # explicit separator, for example ``TAB(30) "TITLE"`` or
+        # ``A$ "SWINGS"``. Treat those boundaries as concatenation
+        # separators before parsing individual expressions.
+        if re.match(r'^\s*TAB\s*\(', text, re.I):
+            text = re.sub(r'(\))\s+(?=["A-Za-z0-9_$])', r'\1;', text, count=1)
         pieces, start, quoted, depth = [], 0, False, 0
         for i, char in enumerate(text):
             if char == '"':

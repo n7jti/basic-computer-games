@@ -12,8 +12,8 @@
 - `games/<name>/source/` contains runnable and upstream BASIC listings.
 - `games/<name>/scan/` contains the book scan as `scan.pdf`.
 - `docs/requirements.md` is the requirements-to-test traceability baseline.
-- `ai-player/` contains standard-library AI players that drive real BASIC
-  games through subprocess console boundaries.
+- `games/<game>/ai-player/` contains each game's standard-library AI player,
+  learner documentation, and durable game-specific handoff notes.
 
 ## Runtime model
 
@@ -71,8 +71,10 @@ processes that let an AI drive a game while a human observes it.
 An AI player should keep its policy separate from its console bridge. Use an
 immutable state vector and a pure next-move function for decisions; use a
 subprocess bridge when verifying that the real game remains observable through
-stdin/stdout/stderr. For Acey Ducey, exact probability and half-Kelly betting
-are preferred over trained weights because the distribution is explicit.
+stdin/stdout/stderr. Store this code and its learner documentation under the
+owning game's `ai-player/` directory. For Acey Ducey, exact probability and
+half-Kelly betting are preferred over trained weights because the distribution
+is explicit.
 Positive-edge wagers must be at least one dollar even when half Kelly rounds
 to zero; non-positive-edge hands wait with a zero bet.
 

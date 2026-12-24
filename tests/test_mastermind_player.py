@@ -10,6 +10,7 @@ import unittest
 
 MODULE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
+    "games", "mastermind",
     "ai-player",
     "mastermind_player.py",
 )
@@ -134,7 +135,11 @@ class MastermindPlayerTests(unittest.TestCase):
 
     def test_explicit_game_paths_work_outside_repository(self):
         source = os.path.join(
-            os.path.dirname(os.path.dirname(MODULE_PATH)),
+            os.path.dirname(
+                os.path.dirname(
+                    os.path.dirname(os.path.dirname(MODULE_PATH))
+                )
+            ),
             "games", "mastermind", "source", "mastermind.bas",
         )
         with tempfile.TemporaryDirectory() as directory:
