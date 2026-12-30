@@ -146,3 +146,49 @@ and right edge margins with a robustly sampled interior paper tone. This is
 intentionally blunt: content in those bands is removed. Page 0086 is
 configured to skip only its top band because printing reaches that edge. The
 whole page is never background-divided or globally whitened.
+
+## Program page ranges
+
+`build_toc.py` reads the table of contents with OCR and writes
+`scans/metadata/programs.json`, which maps each program, the front matter, and
+the index to a `first_page`/`last_page` range in `scans/black-and-white`. It
+requires the processed pages and Tesseract 5:
+
+```powershell
+winget install UB-Mannheim.TesseractOCR
+scans\src\.venv\Scripts\python.exe scans\src\build_toc.py
+```
+
+Program ids are the `games` folder names. The run fails without writing output
+if a page number is unreadable or out of order, or if contents entries and
+game folders do not match one to one. It also compares the result with the
+index page and printed page footers; differences are only warnings because
+small text is sometimes misread. Use `--dry-run` to print the JSON,
+`--debug-dir DIR` to inspect the detected columns, and `--no-checks` to skip
+the cross-checks.
+
+All book-specific settings are in `toc.json`; its paths are relative to that
+file. Columns are found automatically from the widest blank gutters, or can be
+given as `layout.column_boxes` (`[left, top, right, bottom]` pixels). Printed
+page numbers are converted with `page_offsets`; an entry ends before the next
+one starts unless `range_overrides` says otherwise. Use `aliases` for titles
+that differ from their folder name and `corrections` to fix a misread entry,
+for example `{"OCR title": {"title": "Right Title", "printed_page": "12"}}`.
+
+## Program PDFs
+
+`build_pdfs.py` makes one PDF per `program` entry in
+`scans/metadata/programs.json` from the pages in `scans/black-and-white`:
+
+```powershell
+scans\src\.venv\Scripts\python.exe scans\src\build_pdfs.py
+```
+
+PDFs are built in parallel in `scans/pdf/` (ignored by git). Only when all of
+them succeed is each copied to `games/<id>/scan/<title>.pdf`, replacing the
+previous copy. Pages are stored losslessly as 1-bit CCITT Group 4 at 300 DPI,
+and unchanged pages give byte-identical files. Front matter and the index are
+not exported. Use `--workers N` to limit the process count.
+
+If a title changes, the old PDF is not deleted; the script warns about any
+other PDF in a game's `scan/` directory.

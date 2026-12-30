@@ -3,7 +3,7 @@
 The repository contains the 96 numbered games from the upstream
 `coding-horror/basic-computer-games` collection. Each game directory contains
 the runnable BASIC source, an exact upstream copy, a source-comparison note,
-scan status, and test fixtures/documentation.
+the book pages (`scan/<Program Title>.pdf`), and test fixtures/documentation.
 
 The directory name uses a readable form of the upstream title and the
 `source/` directory contains the primary listing plus any alternate listings.
@@ -16,7 +16,7 @@ games/
     source/animal.bas
     source/animal.upstream.bas
     source-comparison.md
-    scan/README.md
+    scan/Animal.pdf
     tests/README.md
 ```
 

@@ -4,4 +4,4 @@ Each local listing in `source/` is currently byte-identical to its downloaded up
 
 - `source/slalom.bas` matches `source/slalom.upstream.bas`: [https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/79_Slalom/slalom.bas](https:/https://github.com/coding-horror/basic-computer-games/blob/main/79_Slalom/slalom.bas)
 
-No printed-book scan has been uploaded for this game yet. The scan directory is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/Slalom.pdf`](<scan/Slalom.pdf>); scan-to-listing comparison remains pending.

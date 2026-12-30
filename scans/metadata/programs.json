@@ -1,0 +1,808 @@
+{
+  "version": 1,
+  "source": {
+    "toc_page": "page-008.tif"
+  },
+  "entries": [
+    {
+      "id": "introduction",
+      "title": "Introduction",
+      "type": "front-matter",
+      "printed_page": "X",
+      "first_page": "page-009.tif",
+      "last_page": "page-010.tif"
+    },
+    {
+      "id": "the-basic-language",
+      "title": "The Basic Language",
+      "type": "front-matter",
+      "printed_page": "XII",
+      "first_page": "page-011.tif",
+      "last_page": "page-011.tif"
+    },
+    {
+      "id": "conversion-to-other-basics",
+      "title": "Conversion To Other Basics",
+      "type": "front-matter",
+      "printed_page": "XIII",
+      "first_page": "page-012.tif",
+      "last_page": "page-013.tif"
+    },
+    {
+      "id": "acey-ducey",
+      "title": "Acey Ducey",
+      "type": "program",
+      "printed_page": "2",
+      "first_page": "page-015.tif",
+      "last_page": "page-015.tif"
+    },
+    {
+      "id": "amazing",
+      "title": "Amazing",
+      "type": "program",
+      "printed_page": "3",
+      "first_page": "page-016.tif",
+      "last_page": "page-016.tif"
+    },
+    {
+      "id": "animal",
+      "title": "Animal",
+      "type": "program",
+      "printed_page": "4",
+      "first_page": "page-017.tif",
+      "last_page": "page-018.tif"
+    },
+    {
+      "id": "awari",
+      "title": "Awari",
+      "type": "program",
+      "printed_page": "6",
+      "first_page": "page-019.tif",
+      "last_page": "page-021.tif"
+    },
+    {
+      "id": "bagels",
+      "title": "Bagels",
+      "type": "program",
+      "printed_page": "9",
+      "first_page": "page-022.tif",
+      "last_page": "page-022.tif"
+    },
+    {
+      "id": "banner",
+      "title": "Banner",
+      "type": "program",
+      "printed_page": "10",
+      "first_page": "page-023.tif",
+      "last_page": "page-024.tif"
+    },
+    {
+      "id": "basketball",
+      "title": "Basketball",
+      "type": "program",
+      "printed_page": "12",
+      "first_page": "page-025.tif",
+      "last_page": "page-026.tif"
+    },
+    {
+      "id": "batnum",
+      "title": "Batnum",
+      "type": "program",
+      "printed_page": "14",
+      "first_page": "page-027.tif",
+      "last_page": "page-027.tif"
+    },
+    {
+      "id": "battle",
+      "title": "Battle",
+      "type": "program",
+      "printed_page": "15",
+      "first_page": "page-028.tif",
+      "last_page": "page-030.tif"
+    },
+    {
+      "id": "blackjack",
+      "title": "Blackjack",
+      "type": "program",
+      "printed_page": "18",
+      "first_page": "page-031.tif",
+      "last_page": "page-034.tif"
+    },
+    {
+      "id": "bombardment",
+      "title": "Bombardment",
+      "type": "program",
+      "printed_page": "22",
+      "first_page": "page-035.tif",
+      "last_page": "page-036.tif"
+    },
+    {
+      "id": "bombs-away",
+      "title": "Bombs Away",
+      "type": "program",
+      "printed_page": "24",
+      "first_page": "page-037.tif",
+      "last_page": "page-037.tif"
+    },
+    {
+      "id": "bounce",
+      "title": "Bounce",
+      "type": "program",
+      "printed_page": "25",
+      "first_page": "page-038.tif",
+      "last_page": "page-038.tif"
+    },
+    {
+      "id": "bowling",
+      "title": "Bowling",
+      "type": "program",
+      "printed_page": "26",
+      "first_page": "page-039.tif",
+      "last_page": "page-040.tif"
+    },
+    {
+      "id": "boxing",
+      "title": "Boxing",
+      "type": "program",
+      "printed_page": "28",
+      "first_page": "page-041.tif",
+      "last_page": "page-042.tif"
+    },
+    {
+      "id": "bug",
+      "title": "Bug",
+      "type": "program",
+      "printed_page": "30",
+      "first_page": "page-043.tif",
+      "last_page": "page-044.tif"
+    },
+    {
+      "id": "bullfight",
+      "title": "Bullfight",
+      "type": "program",
+      "printed_page": "32",
+      "first_page": "page-045.tif",
+      "last_page": "page-046.tif"
+    },
+    {
+      "id": "bullseye",
+      "title": "Bullseye",
+      "type": "program",
+      "printed_page": "34",
+      "first_page": "page-047.tif",
+      "last_page": "page-047.tif"
+    },
+    {
+      "id": "bunny",
+      "title": "Bunny",
+      "type": "program",
+      "printed_page": "35",
+      "first_page": "page-048.tif",
+      "last_page": "page-048.tif"
+    },
+    {
+      "id": "buzzword",
+      "title": "Buzzword",
+      "type": "program",
+      "printed_page": "36",
+      "first_page": "page-049.tif",
+      "last_page": "page-049.tif"
+    },
+    {
+      "id": "calendar",
+      "title": "Calendar",
+      "type": "program",
+      "printed_page": "37",
+      "first_page": "page-050.tif",
+      "last_page": "page-051.tif"
+    },
+    {
+      "id": "change",
+      "title": "Change",
+      "type": "program",
+      "printed_page": "39",
+      "first_page": "page-052.tif",
+      "last_page": "page-052.tif"
+    },
+    {
+      "id": "checkers",
+      "title": "Checkers",
+      "type": "program",
+      "printed_page": "40",
+      "first_page": "page-053.tif",
+      "last_page": "page-054.tif"
+    },
+    {
+      "id": "chemist",
+      "title": "Chemist",
+      "type": "program",
+      "printed_page": "42",
+      "first_page": "page-055.tif",
+      "last_page": "page-055.tif"
+    },
+    {
+      "id": "chief",
+      "title": "Chief",
+      "type": "program",
+      "printed_page": "43",
+      "first_page": "page-056.tif",
+      "last_page": "page-056.tif"
+    },
+    {
+      "id": "chomp",
+      "title": "Chomp",
+      "type": "program",
+      "printed_page": "44",
+      "first_page": "page-057.tif",
+      "last_page": "page-058.tif"
+    },
+    {
+      "id": "civil-war",
+      "title": "Civil War",
+      "type": "program",
+      "printed_page": "46",
+      "first_page": "page-059.tif",
+      "last_page": "page-062.tif"
+    },
+    {
+      "id": "combat",
+      "title": "Combat",
+      "type": "program",
+      "printed_page": "50",
+      "first_page": "page-063.tif",
+      "last_page": "page-064.tif"
+    },
+    {
+      "id": "craps",
+      "title": "Craps",
+      "type": "program",
+      "printed_page": "52",
+      "first_page": "page-065.tif",
+      "last_page": "page-065.tif"
+    },
+    {
+      "id": "cube",
+      "title": "Cube",
+      "type": "program",
+      "printed_page": "53",
+      "first_page": "page-066.tif",
+      "last_page": "page-067.tif"
+    },
+    {
+      "id": "depth-charge",
+      "title": "Depth Charge",
+      "type": "program",
+      "printed_page": "55",
+      "first_page": "page-068.tif",
+      "last_page": "page-068.tif"
+    },
+    {
+      "id": "diamond",
+      "title": "Diamond",
+      "type": "program",
+      "printed_page": "56",
+      "first_page": "page-069.tif",
+      "last_page": "page-069.tif"
+    },
+    {
+      "id": "dice",
+      "title": "Dice",
+      "type": "program",
+      "printed_page": "57",
+      "first_page": "page-070.tif",
+      "last_page": "page-070.tif"
+    },
+    {
+      "id": "digits",
+      "title": "Digits",
+      "type": "program",
+      "printed_page": "58",
+      "first_page": "page-071.tif",
+      "last_page": "page-072.tif"
+    },
+    {
+      "id": "even-wins",
+      "title": "Even Wins",
+      "type": "program",
+      "printed_page": "60",
+      "first_page": "page-073.tif",
+      "last_page": "page-075.tif"
+    },
+    {
+      "id": "flip-flop",
+      "title": "Flip Flop",
+      "type": "program",
+      "printed_page": "63",
+      "first_page": "page-076.tif",
+      "last_page": "page-076.tif"
+    },
+    {
+      "id": "football",
+      "title": "Football",
+      "type": "program",
+      "printed_page": "64",
+      "first_page": "page-077.tif",
+      "last_page": "page-081.tif"
+    },
+    {
+      "id": "fur-trader",
+      "title": "Fur Trader",
+      "type": "program",
+      "printed_page": "69",
+      "first_page": "page-082.tif",
+      "last_page": "page-083.tif"
+    },
+    {
+      "id": "golf",
+      "title": "Golf",
+      "type": "program",
+      "printed_page": "71",
+      "first_page": "page-084.tif",
+      "last_page": "page-086.tif"
+    },
+    {
+      "id": "gomoko",
+      "title": "Gomoko",
+      "type": "program",
+      "printed_page": "74",
+      "first_page": "page-087.tif",
+      "last_page": "page-087.tif"
+    },
+    {
+      "id": "guess",
+      "title": "Guess",
+      "type": "program",
+      "printed_page": "75",
+      "first_page": "page-088.tif",
+      "last_page": "page-089.tif"
+    },
+    {
+      "id": "gunner",
+      "title": "Gunner",
+      "type": "program",
+      "printed_page": "77",
+      "first_page": "page-090.tif",
+      "last_page": "page-090.tif"
+    },
+    {
+      "id": "hammurabi",
+      "title": "Hammurabi",
+      "type": "program",
+      "printed_page": "78",
+      "first_page": "page-091.tif",
+      "last_page": "page-092.tif"
+    },
+    {
+      "id": "hangman",
+      "title": "Hangman",
+      "type": "program",
+      "printed_page": "80",
+      "first_page": "page-093.tif",
+      "last_page": "page-094.tif"
+    },
+    {
+      "id": "hello",
+      "title": "Hello",
+      "type": "program",
+      "printed_page": "82",
+      "first_page": "page-095.tif",
+      "last_page": "page-095.tif"
+    },
+    {
+      "id": "hexapawn",
+      "title": "Hexapawn",
+      "type": "program",
+      "printed_page": "83",
+      "first_page": "page-096.tif",
+      "last_page": "page-097.tif"
+    },
+    {
+      "id": "hi-lo",
+      "title": "Hi-Lo",
+      "type": "program",
+      "printed_page": "85",
+      "first_page": "page-098.tif",
+      "last_page": "page-098.tif"
+    },
+    {
+      "id": "high-iq",
+      "title": "High I-Q",
+      "type": "program",
+      "printed_page": "86",
+      "first_page": "page-099.tif",
+      "last_page": "page-100.tif"
+    },
+    {
+      "id": "hockey",
+      "title": "Hockey",
+      "type": "program",
+      "printed_page": "88",
+      "first_page": "page-101.tif",
+      "last_page": "page-104.tif"
+    },
+    {
+      "id": "horserace",
+      "title": "Horserace",
+      "type": "program",
+      "printed_page": "92",
+      "first_page": "page-105.tif",
+      "last_page": "page-106.tif"
+    },
+    {
+      "id": "hurkle",
+      "title": "Hurkle",
+      "type": "program",
+      "printed_page": "94",
+      "first_page": "page-107.tif",
+      "last_page": "page-107.tif"
+    },
+    {
+      "id": "kinema",
+      "title": "Kinema",
+      "type": "program",
+      "printed_page": "95",
+      "first_page": "page-108.tif",
+      "last_page": "page-108.tif"
+    },
+    {
+      "id": "king",
+      "title": "King",
+      "type": "program",
+      "printed_page": "96",
+      "first_page": "page-109.tif",
+      "last_page": "page-111.tif"
+    },
+    {
+      "id": "letter",
+      "title": "Letter",
+      "type": "program",
+      "printed_page": "99",
+      "first_page": "page-112.tif",
+      "last_page": "page-112.tif"
+    },
+    {
+      "id": "life",
+      "title": "Life",
+      "type": "program",
+      "printed_page": "100",
+      "first_page": "page-113.tif",
+      "last_page": "page-114.tif"
+    },
+    {
+      "id": "life-for-two",
+      "title": "Life For Two",
+      "type": "program",
+      "printed_page": "102",
+      "first_page": "page-115.tif",
+      "last_page": "page-116.tif"
+    },
+    {
+      "id": "literature-quiz",
+      "title": "Literature Quiz",
+      "type": "program",
+      "printed_page": "104",
+      "first_page": "page-117.tif",
+      "last_page": "page-117.tif"
+    },
+    {
+      "id": "love",
+      "title": "Love",
+      "type": "program",
+      "printed_page": "105",
+      "first_page": "page-118.tif",
+      "last_page": "page-118.tif"
+    },
+    {
+      "id": "lunar-lem-rocket",
+      "title": "Lunar LEM Rocket",
+      "type": "program",
+      "printed_page": "106",
+      "first_page": "page-119.tif",
+      "last_page": "page-122.tif"
+    },
+    {
+      "id": "mastermind",
+      "title": "Master Mind",
+      "type": "program",
+      "printed_page": "110",
+      "first_page": "page-123.tif",
+      "last_page": "page-125.tif"
+    },
+    {
+      "id": "math-dice",
+      "title": "Math Dice",
+      "type": "program",
+      "printed_page": "113",
+      "first_page": "page-126.tif",
+      "last_page": "page-126.tif"
+    },
+    {
+      "id": "mugwump",
+      "title": "Mugwump",
+      "type": "program",
+      "printed_page": "114",
+      "first_page": "page-127.tif",
+      "last_page": "page-128.tif"
+    },
+    {
+      "id": "name",
+      "title": "Name",
+      "type": "program",
+      "printed_page": "116",
+      "first_page": "page-129.tif",
+      "last_page": "page-129.tif"
+    },
+    {
+      "id": "nicomachus",
+      "title": "Nicomachus",
+      "type": "program",
+      "printed_page": "117",
+      "first_page": "page-130.tif",
+      "last_page": "page-130.tif"
+    },
+    {
+      "id": "nim",
+      "title": "Nim",
+      "type": "program",
+      "printed_page": "118",
+      "first_page": "page-131.tif",
+      "last_page": "page-133.tif"
+    },
+    {
+      "id": "number",
+      "title": "Number",
+      "type": "program",
+      "printed_page": "121",
+      "first_page": "page-134.tif",
+      "last_page": "page-134.tif"
+    },
+    {
+      "id": "one-check",
+      "title": "One Check",
+      "type": "program",
+      "printed_page": "122",
+      "first_page": "page-135.tif",
+      "last_page": "page-136.tif"
+    },
+    {
+      "id": "orbit",
+      "title": "Orbit",
+      "type": "program",
+      "printed_page": "124",
+      "first_page": "page-137.tif",
+      "last_page": "page-138.tif"
+    },
+    {
+      "id": "pizza",
+      "title": "Pizza",
+      "type": "program",
+      "printed_page": "126",
+      "first_page": "page-139.tif",
+      "last_page": "page-140.tif"
+    },
+    {
+      "id": "poetry",
+      "title": "Poetry",
+      "type": "program",
+      "printed_page": "128",
+      "first_page": "page-141.tif",
+      "last_page": "page-141.tif"
+    },
+    {
+      "id": "poker",
+      "title": "Poker",
+      "type": "program",
+      "printed_page": "129",
+      "first_page": "page-142.tif",
+      "last_page": "page-145.tif"
+    },
+    {
+      "id": "queen",
+      "title": "Queen",
+      "type": "program",
+      "printed_page": "133",
+      "first_page": "page-146.tif",
+      "last_page": "page-147.tif"
+    },
+    {
+      "id": "reverse",
+      "title": "Reverse",
+      "type": "program",
+      "printed_page": "135",
+      "first_page": "page-148.tif",
+      "last_page": "page-149.tif"
+    },
+    {
+      "id": "rock-scissors-paper",
+      "title": "Rock, Scissors, Paper",
+      "type": "program",
+      "printed_page": "137",
+      "first_page": "page-150.tif",
+      "last_page": "page-150.tif"
+    },
+    {
+      "id": "roulette",
+      "title": "Roulette",
+      "type": "program",
+      "printed_page": "138",
+      "first_page": "page-151.tif",
+      "last_page": "page-153.tif"
+    },
+    {
+      "id": "russian-roulette",
+      "title": "Russian Roulette",
+      "type": "program",
+      "printed_page": "141",
+      "first_page": "page-154.tif",
+      "last_page": "page-154.tif"
+    },
+    {
+      "id": "salvo",
+      "title": "Salvo",
+      "type": "program",
+      "printed_page": "142",
+      "first_page": "page-155.tif",
+      "last_page": "page-158.tif"
+    },
+    {
+      "id": "sine-wave",
+      "title": "Sine Wave",
+      "type": "program",
+      "printed_page": "146",
+      "first_page": "page-159.tif",
+      "last_page": "page-159.tif"
+    },
+    {
+      "id": "slalom",
+      "title": "Slalom",
+      "type": "program",
+      "printed_page": "147",
+      "first_page": "page-160.tif",
+      "last_page": "page-161.tif"
+    },
+    {
+      "id": "slots",
+      "title": "Slots",
+      "type": "program",
+      "printed_page": "149",
+      "first_page": "page-162.tif",
+      "last_page": "page-163.tif"
+    },
+    {
+      "id": "splat",
+      "title": "Splat",
+      "type": "program",
+      "printed_page": "151",
+      "first_page": "page-164.tif",
+      "last_page": "page-165.tif"
+    },
+    {
+      "id": "stars",
+      "title": "Stars",
+      "type": "program",
+      "printed_page": "153",
+      "first_page": "page-166.tif",
+      "last_page": "page-166.tif"
+    },
+    {
+      "id": "stock-market",
+      "title": "Stock Market",
+      "type": "program",
+      "printed_page": "154",
+      "first_page": "page-167.tif",
+      "last_page": "page-169.tif"
+    },
+    {
+      "id": "super-star-trek",
+      "title": "Super Star Trek",
+      "type": "program",
+      "printed_page": "157",
+      "first_page": "page-170.tif",
+      "last_page": "page-176.tif"
+    },
+    {
+      "id": "synonym",
+      "title": "Synonym",
+      "type": "program",
+      "printed_page": "164",
+      "first_page": "page-177.tif",
+      "last_page": "page-177.tif"
+    },
+    {
+      "id": "target",
+      "title": "Target",
+      "type": "program",
+      "printed_page": "165",
+      "first_page": "page-178.tif",
+      "last_page": "page-179.tif"
+    },
+    {
+      "id": "3-d-plot",
+      "title": "3-D Plot",
+      "type": "program",
+      "printed_page": "167",
+      "first_page": "page-180.tif",
+      "last_page": "page-180.tif"
+    },
+    {
+      "id": "3-d-tic-tac-toe",
+      "title": "3-D Tic-Tac-Toe",
+      "type": "program",
+      "printed_page": "168",
+      "first_page": "page-181.tif",
+      "last_page": "page-183.tif"
+    },
+    {
+      "id": "tic-tac-toe",
+      "title": "Tic Tac toe",
+      "type": "program",
+      "printed_page": "171",
+      "first_page": "page-184.tif",
+      "last_page": "page-185.tif"
+    },
+    {
+      "id": "tower",
+      "title": "Tower",
+      "type": "program",
+      "printed_page": "173",
+      "first_page": "page-186.tif",
+      "last_page": "page-187.tif"
+    },
+    {
+      "id": "train",
+      "title": "Train",
+      "type": "program",
+      "printed_page": "175",
+      "first_page": "page-188.tif",
+      "last_page": "page-188.tif"
+    },
+    {
+      "id": "trap",
+      "title": "Trap",
+      "type": "program",
+      "printed_page": "176",
+      "first_page": "page-189.tif",
+      "last_page": "page-189.tif"
+    },
+    {
+      "id": "23-matches",
+      "title": "23 Matches",
+      "type": "program",
+      "printed_page": "177",
+      "first_page": "page-190.tif",
+      "last_page": "page-190.tif"
+    },
+    {
+      "id": "war",
+      "title": "War",
+      "type": "program",
+      "printed_page": "178",
+      "first_page": "page-191.tif",
+      "last_page": "page-191.tif"
+    },
+    {
+      "id": "weekday",
+      "title": "Weekday",
+      "type": "program",
+      "printed_page": "179",
+      "first_page": "page-192.tif",
+      "last_page": "page-193.tif"
+    },
+    {
+      "id": "word",
+      "title": "Word",
+      "type": "program",
+      "printed_page": "181",
+      "first_page": "page-194.tif",
+      "last_page": "page-195.tif"
+    },
+    {
+      "id": "index",
+      "title": "Index",
+      "type": "index",
+      "printed_page": "183",
+      "first_page": "page-196.tif",
+      "last_page": "page-196.tif"
+    }
+  ]
+}

@@ -4,4 +4,4 @@ Each local listing in `source/` is currently byte-identical to its downloaded up
 
 - `source/trap.bas` matches `source/trap.upstream.bas`: [https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/92_Trap/trap.bas](https:/https://github.com/coding-horror/basic-computer-games/blob/main/92_Trap/trap.bas)
 
-No printed-book scan has been uploaded for this game yet. The scan directory is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/Trap.pdf`](<scan/Trap.pdf>); scan-to-listing comparison remains pending.
