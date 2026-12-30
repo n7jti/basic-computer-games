@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "book": {
+    "title": "Basic Compuer Games Microcompuer Edition",
+    "editor": "David H. Ahl"
+  },
+  "description": "Book order for extracting individual scan pages.",
+  "segments": [
+    {
+      "source": "scan_20261228095424.tif",
+      "pages": [
+        1
+      ],
+      "role": "cover-front"
+    },
+    {
+      "source": "basic-compuer-games-1.tif",
+      "pages": {
+        "start": 1,
+        "end": 50
+      },
+      "role": "interior"
+    },
+    {
+      "source": "basic-computer-games-2.tif",
+      "pages": {
+        "start": 1,
+        "end": 50
+      },
+      "role": "interior"
+    },
+    {
+      "source": "basic-computer-games-3.tif",
+      "pages": {
+        "start": 1,
+        "end": 50
+      },
+      "role": "interior"
+    },
+    {
+      "source": "basic-computer-games-4.tif",
+      "pages": {
+        "start": 1,
+        "end": 46
+      },
+      "role": "interior"
+    },
+    {
+      "source": "scan_20261228095424.tif",
+      "pages": [
+        2,
+        3
+      ],
+      "role": "interior"
+    },
+    {
+      "source": "scan_20261228095424.tif",
+      "pages": [
+        4
+      ],
+      "role": "cover-back"
+    }
+  ]
+}
