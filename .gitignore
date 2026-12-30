@@ -3,3 +3,10 @@ __pycache__/
 .coverage
 coverage.xml
 coverage_html/
+/scans/extracted/
+/scans/despeckled/
+/scans/deskewed/
+/scans/deshadowed/
+/scans/black-and-white/
+/scans/despeckle-masks/
+/scans/despeckle-overlays/

@@ -1,0 +1,30 @@
+{
+  "cover_pages": [
+    "page-001.tif",
+    "page-200.tif"
+  ],
+  "stages": {
+    "despeckle": {
+      "max_speckle_area": 15,
+      "protection_radius": 15
+    },
+    "deskewed": {
+      "max_angle": 2.0
+    },
+    "deshadowed": {
+      "margin_pixels": 75,
+      "per_page": {
+        "page-030.tif": {
+          "skip_edges": ["top"]
+        },
+        "page-092.tif": {
+          "skip_edges": ["top"]
+        }
+      }
+    },
+    "black-and-white": {
+      "threshold_percent": 90,
+      "per_page": {}
+    }
+  }
+}
