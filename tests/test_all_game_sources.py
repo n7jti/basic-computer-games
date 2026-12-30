@@ -1,4 +1,5 @@
 import glob
+import json
 import os
 import unittest
 from pathlib import Path
@@ -35,14 +36,21 @@ class AllGameSourcesTests(unittest.TestCase):
             if os.path.isdir(path)
         )
         self.assertEqual(len(game_dirs), 96)
+        metadata = Path(REPOSITORY_ROOT, "scans", "metadata", "programs.json")
+        titles = {
+            entry["id"]: entry["title"]
+            for entry in json.loads(metadata.read_text(encoding="utf-8"))["entries"]
+            if entry["type"] == "program"
+        }
         for game_dir in game_dirs:
             with self.subTest(game=os.path.basename(game_dir)):
                 self.assertTrue(os.path.isfile(os.path.join(game_dir, "README.md")))
                 self.assertTrue(os.path.isfile(
                     os.path.join(game_dir, "source-comparison.md")
                 ))
+                title = titles[os.path.basename(game_dir)]
                 self.assertTrue(os.path.isfile(
-                    os.path.join(game_dir, "scan", "README.md")
+                    os.path.join(game_dir, "scan", title + ".pdf")
                 ))
                 self.assertTrue(os.path.isfile(
                     os.path.join(game_dir, "tests", "README.md")

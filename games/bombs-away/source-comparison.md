@@ -6,4 +6,4 @@ Each local listing in `source/` is currently byte-identical to its corresponding
 
 - `https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/12_Bombs_Away/bombsaway.bas`
 
-No printed-book scan has been uploaded for this game. The `scan/` directory is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/Bombs Away.pdf`](<scan/Bombs Away.pdf>); scan-to-listing comparison remains pending.

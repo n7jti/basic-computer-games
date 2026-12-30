@@ -1,0 +1,61 @@
+{
+  "pages_dir": "../black-and-white",
+  "page_name": "page-{:03d}.tif",
+  "toc_page": 8,
+  "output": "../metadata/programs.json",
+  "games_dir": "../../games",
+  "ocr": {
+    "tesseract": "C:/Program Files/Tesseract-OCR/tesseract.exe",
+    "language": "eng",
+    "psm": 6,
+    "upscale": 1
+  },
+  "layout": {
+    "region": {"left": 0.04, "top": 0.45, "right": 0.96, "bottom": 0.938},
+    "columns": 3,
+    "min_gutter_pixels": 130,
+    "max_gutter_ink_pixels": 20,
+    "padding_pixels": 12,
+    "column_boxes": null
+  },
+  "page_offsets": {
+    "arabic": 13,
+    "roman": -1
+  },
+  "front_matter": [
+    "Introduction",
+    "The Basic Language",
+    "Conversion To Other Basics"
+  ],
+  "index_entries": [
+    "Index"
+  ],
+  "range_overrides": {
+    "Conversion To Other Basics": {"first": 12, "last": 13},
+    "Index": {"first": 196, "last": 196}
+  },
+  "aliases": {"Bantum": "batnum"},
+  "corrections": {},
+  "fuzzy_match_cutoff": 0.85,
+  "checks": {
+    "index": {
+      "page": 196,
+      "ocr": {"upscale": 4, "psm": 4},
+      "layout": {
+        "region": {"left": 0.04, "top": 0.12, "right": 0.96, "bottom": 0.93},
+        "columns": 3,
+        "min_gutter_pixels": 130,
+        "max_gutter_ink_pixels": 20,
+        "padding_pixels": 12,
+        "column_boxes": null
+      }
+    },
+    "footer": {
+      "region": {"left": 0.3, "top": 0.93, "right": 0.7, "bottom": 1.0},
+      "min_height_pixels": 15,
+      "word_gap_pixels": 25,
+      "max_width_pixels": 120,
+      "ocr": {"psm": 7, "upscale": 2}
+    }
+  }
+}

@@ -14,5 +14,4 @@ translation has been applied.
 
 ## Book scan
 
-No printed-book scan has been uploaded for this game yet. The `scan` directory
-is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/King.pdf`](<scan/King.pdf>); scan-to-listing comparison remains pending.

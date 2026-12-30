@@ -10,7 +10,7 @@ The local runnable listing adds one trailing space inside the line 280 string:
 space for positive numeric values. The upstream file has
 `PRINT "ROUND NUMBER";R;"----"` and is retained unchanged for provenance.
 
-The uploaded printed-book scan is available at `scan/scan.pdf`. The PDF has
+The printed-book pages are in [`scan/Master Mind.pdf`](<scan/Master Mind.pdf>). The PDF has
 been checked for a valid PDF signature and end-of-file marker. The line-280
 spacing difference above is recorded from the book's displayed output; a
 complete page-level transcription comparison remains pending.

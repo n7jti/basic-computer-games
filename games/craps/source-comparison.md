@@ -4,4 +4,4 @@ source/craps.bas is byte-identical to its downloaded upstream copy (source/craps
 
 source/distributions.bas is byte-identical to its downloaded upstream copy (source/distributions.upstream.bas), from [https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/29_Craps/distributions.bas](https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/29_Craps/distributions.bas).
 
-No printed-book scan has been uploaded for this game yet. The scan directory is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/Craps.pdf`](<scan/Craps.pdf>); scan-to-listing comparison remains pending.

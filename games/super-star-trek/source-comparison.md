@@ -10,7 +10,7 @@ by colons.
 
 ## Book scan
 
-The uploaded scan is available at `scan/scan.pdf`. The PDF has been checked
+The printed-book pages are in [`scan/Super Star Trek.pdf`](<scan/Super Star Trek.pdf>). The PDF has been checked
 for a valid PDF signature and end-of-file marker. A transcription comparison
 still needs page-level review; record meaningful differences (line numbers,
 statements, punctuation, and comments) here rather than silently normalizing

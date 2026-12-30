@@ -9,7 +9,7 @@ provenance, and scans organized by game.
 The repository now contains all 96 numbered games from the upstream
 collection. The complete game-directory convention is documented in the
 [game index](games/README.md). Every imported listing has an exact upstream
-copy, source-comparison note, scan status, and test fixture documentation.
+copy, source-comparison note, book-page PDF, and test fixture documentation.
 The repository-wide source test loads and starts all 102 runnable listings
 with a deterministic seed; interactive full-game transcripts remain
 game-specific where a short universal input script would be misleading.
@@ -17,10 +17,8 @@ game-specific where a short universal input script would be misleading.
 The first game source is in
 [`games/super-star-trek/source/superstartrek.bas`](games/super-star-trek/source/superstartrek.bas).
 The linked upstream listing is retained as
-`superstartrek.upstream.bas` so changes can be audited. The scan location is
-[`games/super-star-trek/scan/`](games/super-star-trek/scan/), including the
-uploaded `scan.pdf`. The Mastermind scan is likewise available under
-[`games/mastermind/scan/`](games/mastermind/scan/) as `scan.pdf`.
+`superstartrek.upstream.bas` so changes can be audited. Its book pages are in
+[`Super Star Trek.pdf`](<games/super-star-trek/scan/Super Star Trek.pdf>).
 
 Mastermind is in
 [`games/mastermind/source/mastermind.bas`](games/mastermind/source/mastermind.bas)
@@ -50,6 +48,32 @@ with `--seed N` for a repeatable run:
 ```text
 python games/mastermind/ai-player/mastermind_player.py --seed 42
 ```
+
+## Book scans
+
+Every game has its pages from the book in its `scan/` directory. The PDF is
+named for the program's title as printed in the book's table of contents, not
+for the game folder:
+
+```text
+games/<game-name>/scan/<Program Title>.pdf
+
+games/acey-ducey/scan/Acey Ducey.pdf
+games/mastermind/scan/Master Mind.pdf
+games/rock-scissors-paper/scan/Rock, Scissors, Paper.pdf
+```
+
+Titles and page ranges are recorded in
+[`scans/metadata/programs.json`](scans/metadata/programs.json). Do not edit the
+PDFs by hand; regenerate all of them from `scans/black-and-white` with:
+
+```powershell
+scans\src\setup.ps1
+scans\src\.venv\Scripts\python.exe scans\src\build_pdfs.py
+```
+
+The processed page images are not checked in, so regenerating requires running
+the [scan pipeline](scans/src/README.md) first.
 
 ## Public-domain and source references
 
@@ -205,4 +229,5 @@ For this repository, a useful plan should usually cover:
 Create `games/<game-name>/source/`, `games/<game-name>/scan/`, and
 `games/<game-name>/tests/`. Keep the original listing, an upstream copy when
 available, and a short provenance/difference report together. Each scan belongs
-to its game directory.
+to its game directory as `scan/<Program Title>.pdf` (see
+[Book scans](#book-scans)).

@@ -2,4 +2,4 @@
 
 source/hello.bas is byte-identical to its downloaded upstream copy (source/hello.upstream.bas), from [https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/45_Hello/hello.bas](https://raw.githubusercontent.com/coding-horror/basic-computer-games/main/45_Hello/hello.bas).
 
-No printed-book scan has been uploaded for this game yet. The scan directory is reserved for `scan/scan.pdf`; scan-to-listing comparison remains pending.
+The printed-book pages are in [`scan/Hello.pdf`](<scan/Hello.pdf>); scan-to-listing comparison remains pending.

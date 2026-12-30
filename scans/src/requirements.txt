@@ -2,3 +2,5 @@ numpy
 Pillow
 opencv-python
 tifffile
+img2pdf
+pikepdf
