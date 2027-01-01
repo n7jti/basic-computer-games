@@ -6,7 +6,7 @@ import unittest
 
 PLAYER_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
-    "games", "amazing",
+    "games", "003-amazing",
     "ai-player",
     "amazing_player.py",
 )
@@ -23,7 +23,7 @@ class AmazingPlayerTests(unittest.TestCase):
         status = PLAYER.run_player(
             sys.executable,
             os.path.join(
-                "games", "amazing", "source", "amazing.bas"
+                "games", "003-amazing", "source", "amazing.bas"
             ),
             3,
             3,

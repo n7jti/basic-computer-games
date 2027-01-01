@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, call, patch
 
 MODULE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
-    "games", "acey-ducey",
+    "games", "002-acey-ducey",
     "ai-player",
     "acey_ducey_player.py",
 )
@@ -119,7 +119,7 @@ class AceyDuceyPlayerTests(unittest.TestCase):
         status = PLAYER.run_player(
             sys.executable,
             os.path.join(
-                "games", "acey-ducey", "source", "aceyducey.bas"
+                "games", "002-acey-ducey", "source", "aceyducey.bas"
             ),
             target=101,
             stdout=output,
@@ -136,7 +136,7 @@ class AceyDuceyPlayerTests(unittest.TestCase):
                 [],
                 ["--game", os.path.join(
                     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "games", "acey-ducey", "source", "aceyducey.bas",
+                    "games", "002-acey-ducey", "source", "aceyducey.bas",
                 )],
             ):
                 with self.subTest(arguments=arguments):

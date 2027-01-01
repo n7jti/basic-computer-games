@@ -15,7 +15,7 @@ class AceyDuceyTests(unittest.TestCase):
             )[1],
         )
         runtime.rng.seed(1)
-        with open("games/acey-ducey/source/aceyducey.bas",
+        with open("games/002-acey-ducey/source/aceyducey.bas",
                   encoding="utf-8") as source:
             runtime.load(source.read())
 

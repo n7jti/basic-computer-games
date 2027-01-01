@@ -39,7 +39,7 @@ class MastermindTests(unittest.TestCase):
 
         runtime = BasicRuntime(output.append, input_func)
         runtime.rng.seed(7)
-        with open("games/mastermind/source/mastermind.bas", encoding="utf-8") as source:
+        with open("games/110-mastermind/source/mastermind.bas", encoding="utf-8") as source:
             runtime.load(source.read())
         runtime.run()
 
@@ -89,7 +89,7 @@ class MastermindTests(unittest.TestCase):
 
         runtime = BasicRuntime(output.append, input_func)
         runtime.rng.seed(1)
-        with open("games/mastermind/source/mastermind.bas", encoding="utf-8") as source:
+        with open("games/110-mastermind/source/mastermind.bas", encoding="utf-8") as source:
             runtime.load(source.read())
         runtime.run()
 

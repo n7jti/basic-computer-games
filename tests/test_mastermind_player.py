@@ -10,7 +10,7 @@ import unittest
 
 MODULE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
-    "games", "mastermind",
+    "games", "110-mastermind",
     "ai-player",
     "mastermind_player.py",
 )
@@ -69,7 +69,7 @@ class MastermindPlayerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one round"):
             PLAYER.run_player(
                 sys.executable,
-                "games/mastermind/source/mastermind.bas",
+                "games/110-mastermind/source/mastermind.bas",
                 colors=2,
                 positions=2,
                 rounds=2,
@@ -84,7 +84,7 @@ class MastermindPlayerTests(unittest.TestCase):
         status = PLAYER.run_player(
             sys.executable,
             os.path.join(
-                "games", "mastermind", "source", "mastermind.bas"
+                "games", "110-mastermind", "source", "mastermind.bas"
             ),
             colors=2,
             positions=2,
@@ -107,7 +107,7 @@ class MastermindPlayerTests(unittest.TestCase):
             status = PLAYER.run_player(
                 sys.executable,
                 os.path.join(
-                    "games", "mastermind", "source", "mastermind.bas"
+                    "games", "110-mastermind", "source", "mastermind.bas"
                 ),
                 colors=2,
                 positions=2,
@@ -140,7 +140,7 @@ class MastermindPlayerTests(unittest.TestCase):
                     os.path.dirname(os.path.dirname(MODULE_PATH))
                 )
             ),
-            "games", "mastermind", "source", "mastermind.bas",
+            "games", "110-mastermind", "source", "mastermind.bas",
         )
         with tempfile.TemporaryDirectory() as directory:
             game = os.path.join(directory, "custom_mastermind.bas")

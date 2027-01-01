@@ -19,6 +19,8 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
+from game_paths import parse_game_directory
+
 
 DEFAULT_CONFIG = Path(__file__).resolve().with_name("toc.json")
 ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
@@ -212,6 +214,32 @@ def resolve_entries(lines: list[TocLine], game_ids: list[str], config: dict[str,
     return entries
 
 
+def discover_games(games_dir: Path) -> dict[str, int]:
+    games: dict[str, int] = {}
+    for path in sorted(games_dir.iterdir()):
+        if not path.is_dir() or path.name == "__pycache__":
+            continue
+        try:
+            identifier, page = parse_game_directory(path.name)
+        except ValueError as exc:
+            raise TocError(str(exc)) from exc
+        if identifier in games:
+            raise TocError(f"duplicate game ID: {identifier}")
+        games[identifier] = page
+    return games
+
+
+def validate_game_pages(entries: list[Entry], games: dict[str, int]) -> None:
+    for entry in entries:
+        if entry.type != "program":
+            continue
+        if not entry.printed_page.isdigit() or int(entry.printed_page) != games[entry.id]:
+            raise TocError(
+                f"{entry.id}: directory page {games[entry.id]} does not match "
+                f"contents page {entry.printed_page}"
+            )
+
+
 def compute_ranges(entries: list[Entry], config: dict[str, Any], page_count: int) -> None:
     offsets = config["page_offsets"]
     for entry in entries:
@@ -367,11 +395,12 @@ def build(config_path: Path, debug_dir: Path | None = None, checks: bool = True)
     games_dir = (base / config["games_dir"]).resolve()
     if not games_dir.is_dir():
         raise TocError(f"Games directory not found: {games_dir}")
-    game_ids = sorted(p.name for p in games_dir.iterdir() if p.is_dir() and p.name != "__pycache__")
+    games = discover_games(games_dir)
 
     lines = book.read_columns(config["toc_page"], config["layout"], debug_dir, True)
     apply_corrections(lines, config.get("corrections", {}))
-    entries = resolve_entries(lines, game_ids, config)
+    entries = resolve_entries(lines, list(games), config)
+    validate_game_pages(entries, games)
     page_count = book.page_count()
     compute_ranges(entries, config, page_count)
 

@@ -1,7 +1,7 @@
 """Build one PDF per program from the black-and-white pages.
 
 PDFs are written to scans/pdf and, once every one has been built, copied to
-games/<id>/scan/<program title>.pdf.
+games/<page>-<id>/scan/<program title>.pdf.
 """
 
 import argparse
@@ -18,6 +18,8 @@ from pathlib import Path
 import img2pdf
 from PIL import Image
 
+from game_paths import game_directory
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DPI = 300
 MAX_WINDOWS_WORKERS = 61
@@ -29,22 +31,30 @@ INVALID_NAME = re.compile(
 
 
 def load_programs(root):
-    """Return validated (game id, title, page paths) tuples."""
+    """Return validated (game directory, title, page paths) tuples."""
     metadata = root / "scans" / "metadata" / "programs.json"
     pages_dir = root / "scans" / "black-and-white"
     entries = json.loads(metadata.read_text(encoding="utf-8"))["entries"]
-    programs, errors, titles = [], [], set()
+    programs, errors, titles, directories = [], [], set(), set()
     for entry in entries:
         if entry["type"] != "program":
             continue
         game, title = entry["id"], entry["title"]
+        try:
+            directory = game_directory(game, entry["printed_page"])
+        except (KeyError, ValueError) as error:
+            errors.append(f"{game}: {error}")
+            continue
+        if directory in directories:
+            errors.append(f"{game}: duplicate game directory {directory!r}")
+        directories.add(directory)
         if not title or INVALID_NAME.search(title):
             errors.append(f"{game}: title {title!r} is not a valid file name")
         if title.casefold() in titles:
             errors.append(f"{game}: duplicate title {title!r}")
         titles.add(title.casefold())
-        if not (root / "games" / game).is_dir():
-            errors.append(f"{game}: no such game folder")
+        if not (root / "games" / directory).is_dir():
+            errors.append(f"{game}: no such game folder: {directory}")
         first = PAGE_NAME.fullmatch(entry["first_page"])
         last = PAGE_NAME.fullmatch(entry["last_page"])
         if not first or not last or int(first[1]) > int(last[1]):
@@ -58,7 +68,7 @@ def load_programs(root):
         errors.extend(
             f"{game}: missing {page.name}" for page in pages if not page.is_file()
         )
-        programs.append((game, title, pages))
+        programs.append((directory, title, pages))
     if not programs:
         errors.append("no programs found")
     if errors:

@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from PIL import Image, ImageDraw
@@ -76,6 +78,41 @@ class ResolveEntriesTests(unittest.TestCase):
             resolve_entries([TocLine("Chess", "1")], ["batnum"], config())
         self.assertIn("'Chess' does not match", str(raised.exception))
         self.assertIn("'batnum' has no contents entry", str(raised.exception))
+
+
+class GameDirectoriesTests(unittest.TestCase):
+    def test_discovery_and_matching_preserve_numeric_game_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("002-acey-ducey", "167-3-d-plot", "177-23-matches"):
+                (root / name).mkdir()
+            games = build_toc.discover_games(root)
+            entries = resolve_entries(
+                [TocLine("Acey Ducey", "2"), TocLine("3-D Plot", "167"),
+                 TocLine("23 Matches", "177")],
+                list(games), config(),
+            )
+            build_toc.validate_game_pages(entries, games)
+            self.assertEqual(
+                [entry.id for entry in entries],
+                ["acey-ducey", "3-d-plot", "23-matches"],
+            )
+
+    def test_rejects_malformed_duplicate_and_mismatched_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "2-acey-ducey").mkdir()
+            with self.assertRaisesRegex(TocError, "invalid game directory"):
+                build_toc.discover_games(root)
+            (root / "2-acey-ducey").rmdir()
+            (root / "002-acey-ducey").mkdir()
+            games = build_toc.discover_games(root)
+            entries = resolve_entries([TocLine("Acey Ducey", "3")], list(games), config())
+            with self.assertRaisesRegex(TocError, "does not match"):
+                build_toc.validate_game_pages(entries, games)
+            (root / "003-acey-ducey").mkdir()
+            with self.assertRaisesRegex(TocError, "duplicate game ID"):
+                build_toc.discover_games(root)
 
 
 class ComputeRangesTests(unittest.TestCase):

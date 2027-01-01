@@ -4,7 +4,7 @@ Use the project debugger when a game diverges, reports impossible feedback, or
 needs a controlled internal state. Start it with:
 
 ```text
-python interpreter/basic.py --debug games/mastermind/source/mastermind.bas
+python interpreter/basic.py --debug games/110-mastermind/source/mastermind.bas
 ```
 
 The session starts paused before the first statement.

@@ -9,12 +9,12 @@
 - `tests/test_basic.py` contains interpreter and debugger regressions.
 - `tests/test_mastermind.py` contains deterministic end-to-end Mastermind
   playthroughs.
-- `games/<name>/source/` contains runnable and upstream BASIC listings.
-- `games/<name>/scan/` contains the book scan as `<Program Title>.pdf`, with
+- `games/<page>-<name>/source/` contains runnable and upstream BASIC listings.
+- `games/<page>-<name>/scan/` contains the book scan as `<Program Title>.pdf`, with
   titles from `scans/metadata/programs.json`; `scans/src/build_pdfs.py`
   generates these files.
 - `docs/requirements.md` is the requirements-to-test traceability baseline.
-- `games/<game>/ai-player/` contains each game's standard-library AI player,
+- `games/<page>-<game>/ai-player/` contains each game's standard-library AI player,
   learner documentation, and durable game-specific handoff notes.
 
 ## Runtime model

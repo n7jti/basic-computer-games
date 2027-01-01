@@ -15,7 +15,7 @@ class AmazingTests(unittest.TestCase):
         runtime = BasicRuntime(output.append, input_func)
         runtime.rng.seed(7)
         source_path = os.path.join(
-            "games", "amazing", "source", "amazing.bas"
+            "games", "003-amazing", "source", "amazing.bas"
         )
         with open(source_path, encoding="utf-8") as source:
             runtime.load(source.read())

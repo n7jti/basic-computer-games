@@ -15,38 +15,38 @@ with a deterministic seed; interactive full-game transcripts remain
 game-specific where a short universal input script would be misleading.
 
 The first game source is in
-[`games/super-star-trek/source/superstartrek.bas`](games/super-star-trek/source/superstartrek.bas).
+[`games/157-super-star-trek/source/superstartrek.bas`](games/157-super-star-trek/source/superstartrek.bas).
 The linked upstream listing is retained as
 `superstartrek.upstream.bas` so changes can be audited. Its book pages are in
-[`Super Star Trek.pdf`](<games/super-star-trek/scan/Super Star Trek.pdf>).
+[`Super Star Trek.pdf`](<games/157-super-star-trek/scan/Super Star Trek.pdf>).
 
 Mastermind is in
-[`games/mastermind/source/mastermind.bas`](games/mastermind/source/mastermind.bas)
+[`games/110-mastermind/source/mastermind.bas`](games/110-mastermind/source/mastermind.bas)
 with its upstream copy and comparison note alongside it.
 
 Acey Ducey is in
-[`games/acey-ducey/source/aceyducey.bas`](games/acey-ducey/source/aceyducey.bas)
+[`games/002-acey-ducey/source/aceyducey.bas`](games/002-acey-ducey/source/aceyducey.bas)
 with its upstream copy and comparison note alongside it.
 
 Amazing is in
-[`games/amazing/source/amazing.bas`](games/amazing/source/amazing.bas) with
+[`games/003-amazing/source/amazing.bas`](games/003-amazing/source/amazing.bas) with
 its upstream copy and comparison note alongside it.
 
 Each game keeps its AI player and learner documentation in its own
-`games/<game>/ai-player/` directory:
+`games/<page>-<game>/ai-player/` directory:
 
-- [Amazing AI](games/amazing/ai-player/README.md) verifies the perfect-maze
+- [Amazing AI](games/003-amazing/ai-player/README.md) verifies the perfect-maze
   guarantees and reports a shortest BFS path.
-- [Acey Ducey AI](games/acey-ducey/ai-player/README.md) uses an
+- [Acey Ducey AI](games/002-acey-ducey/ai-player/README.md) uses an
   exact-probability half-Kelly betting policy and prints a round report.
-- [Mastermind AI](games/mastermind/ai-player/README.md) uses deterministic
+- [Mastermind AI](games/110-mastermind/ai-player/README.md) uses deterministic
   minimax candidate elimination and prints move rationales and final scores.
 
 The Mastermind computer secret is random by default; use its game-local player
 with `--seed N` for a repeatable run:
 
 ```text
-python games/mastermind/ai-player/mastermind_player.py --seed 42
+python games/110-mastermind/ai-player/mastermind_player.py --seed 42
 ```
 
 ## Book scans
@@ -56,11 +56,11 @@ named for the program's title as printed in the book's table of contents, not
 for the game folder:
 
 ```text
-games/<game-name>/scan/<Program Title>.pdf
+games/<page>-<game-name>/scan/<Program Title>.pdf
 
-games/acey-ducey/scan/Acey Ducey.pdf
-games/mastermind/scan/Master Mind.pdf
-games/rock-scissors-paper/scan/Rock, Scissors, Paper.pdf
+games/002-acey-ducey/scan/Acey Ducey.pdf
+games/110-mastermind/scan/Master Mind.pdf
+games/137-rock-scissors-paper/scan/Rock, Scissors, Paper.pdf
 ```
 
 Titles and page ranges are recorded in
@@ -92,9 +92,9 @@ The interpreter uses only the Python 3 standard library:
 
 ```text
 python interpreter/basic.py --test
-python interpreter/basic.py games/super-star-trek/source/superstartrek.bas
-python interpreter/basic.py games/mastermind/source/mastermind.bas
-python interpreter/basic.py --debug games/mastermind/source/mastermind.bas
+python interpreter/basic.py games/157-super-star-trek/source/superstartrek.bas
+python interpreter/basic.py games/110-mastermind/source/mastermind.bas
+python interpreter/basic.py --debug games/110-mastermind/source/mastermind.bas
 python interpreter/basic.py
 ```
 
@@ -107,7 +107,7 @@ Durable context for future AI-assisted development is in
 Pass `--seed N` before the game file to seed the interpreter's `RND` generator:
 
 ```text
-python interpreter/basic.py --seed 42 games/mastermind/source/mastermind.bas
+python interpreter/basic.py --seed 42 games/110-mastermind/source/mastermind.bas
 ```
 
 `INPUT` follows the Microsoft BASIC behavior used by these listings: a prompt
@@ -200,7 +200,7 @@ To debug a file directly, use `--debug`; the session starts paused before the
 first statement:
 
 ```text
-python interpreter/basic.py --debug games/mastermind/source/mastermind.bas
+python interpreter/basic.py --debug games/110-mastermind/source/mastermind.bas
 ```
 
 ## Planning a change
@@ -226,8 +226,9 @@ For this repository, a useful plan should usually cover:
 
 ## Adding a game
 
-Create `games/<game-name>/source/`, `games/<game-name>/scan/`, and
-`games/<game-name>/tests/`. Keep the original listing, an upstream copy when
+Create `games/<page>-<game-name>/source/`, `games/<page>-<game-name>/scan/`, and
+`games/<page>-<game-name>/tests/`, using the three-digit printed starting page.
+Keep the original listing, an upstream copy when
 available, and a short provenance/difference report together. Each scan belongs
 to its game directory as `scan/<Program Title>.pdf` (see
 [Book scans](#book-scans)).

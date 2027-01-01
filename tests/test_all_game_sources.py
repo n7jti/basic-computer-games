@@ -13,7 +13,7 @@ NON_RUNNABLE_LISTINGS = {
     "king_variable_update.bas",
 }
 KNOWN_LOCAL_VARIANTS = {
-    os.path.join("games", "mastermind", "source", "mastermind.bas"),
+    os.path.join("games", "110-mastermind", "source", "mastermind.bas"),
 }
 
 
@@ -37,11 +37,19 @@ class AllGameSourcesTests(unittest.TestCase):
         )
         self.assertEqual(len(game_dirs), 96)
         metadata = Path(REPOSITORY_ROOT, "scans", "metadata", "programs.json")
-        titles = {
-            entry["id"]: entry["title"]
+        programs = [
+            entry
             for entry in json.loads(metadata.read_text(encoding="utf-8"))["entries"]
             if entry["type"] == "program"
+        ]
+        titles = {
+            f'{int(entry["printed_page"]):03d}-{entry["id"]}': entry["title"]
+            for entry in programs
         }
+        self.assertEqual(
+            [os.path.basename(path) for path in game_dirs],
+            list(titles),
+        )
         for game_dir in game_dirs:
             with self.subTest(game=os.path.basename(game_dir)):
                 self.assertTrue(os.path.isfile(os.path.join(game_dir, "README.md")))

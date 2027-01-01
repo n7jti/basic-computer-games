@@ -159,9 +159,11 @@ winget install UB-Mannheim.TesseractOCR
 scans\src\.venv\Scripts\python.exe scans\src\build_toc.py
 ```
 
-Program ids are the `games` folder names. The run fails without writing output
-if a page number is unreadable or out of order, or if contents entries and
-game folders do not match one to one. It also compares the result with the
+Program IDs are unprefixed game names; each `games` folder adds the printed
+starting page as a three-digit prefix, such as `002-acey-ducey`. The run fails
+without writing output if a page number is unreadable or out of order, if a
+folder prefix disagrees with the contents, or if contents entries and game
+folders do not match one to one. It also compares the result with the
 index page and printed page footers; differences are only warnings because
 small text is sometimes misread. Use `--dry-run` to print the JSON,
 `--debug-dir DIR` to inspect the detected columns, and `--no-checks` to skip
@@ -185,7 +187,7 @@ scans\src\.venv\Scripts\python.exe scans\src\build_pdfs.py
 ```
 
 PDFs are built in parallel in `scans/pdf/` (ignored by git). Only when all of
-them succeed is each copied to `games/<id>/scan/<title>.pdf`, replacing the
+them succeed is each copied to `games/<page>-<id>/scan/<title>.pdf`, replacing the
 previous copy. Pages are stored losslessly as 1-bit CCITT Group 4 at 300 DPI,
 and unchanged pages give byte-identical files. Front matter and the index are
 not exported. Use `--workers N` to limit the process count.
